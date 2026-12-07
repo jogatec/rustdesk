@@ -1488,7 +1488,7 @@ mod mouce {
             Ok(())
         }
 
-        /// Synchronize the device
+        /// Syncronize the device
         fn syncronize(&self) -> Result<()> {
             self.emit(EV_SYN, SYN_REPORT, 0)?;
             // Give uinput some time to update the mouse location,

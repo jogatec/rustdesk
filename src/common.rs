@@ -2516,6 +2516,20 @@ pub fn rustdesk_interval(i: Interval) -> ThrottledInterval {
 }
 
 pub fn load_custom_client() {
+    *config::APP_NAME.write().unwrap() = "JogatecRemote".to_owned();
+    {
+        let mut defaults = config::DEFAULT_SETTINGS.write().unwrap();
+        for (key, value) in [
+            ("custom-rendezvous-server", "remoto.jogatecsac.com"),
+            ("relay-server", "remoto.jogatecsac.com:21117"),
+            ("key", "X+S31RkrTVWISxoOdcSINVONPk4ABKR9Ht422ft8GIo"),
+            ("api-server", ""),
+        ] {
+            defaults.insert(key.to_owned(), value.to_owned());
+        }
+    }
+    config::DEFAULT_LOCAL_SETTINGS.write().unwrap().insert("lang".to_owned(), "es".to_owned());
+
     #[cfg(debug_assertions)]
     if let Ok(data) = std::fs::read_to_string("./custom.txt") {
         read_custom_client(data.trim());
@@ -2859,7 +2873,7 @@ pub async fn test_ipv6() -> Option<tokio::task::JoinHandle<()>> {
                         && (ip.segments()[0] & 0xe000) == 0x2000
                     {
                         // only use the first one, on mac, the first one is the stable
-                        // one, the last one is the temporary one. The middle ones are deprecated.
+                        // one, the last one is the temporary one. The middle ones are deperecated.
                         *PUBLIC_IPV6_ADDR.lock().unwrap() =
                             Some((SocketAddr::from((ip, 0)), Instant::now()));
                         log::debug!("Found public IPv6 address locally: {}", ip);

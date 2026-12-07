@@ -306,14 +306,14 @@ class ToolbarState {
 
   switchPin() async {
     _pin.value = !_pin.value;
-    // Save every time changed, as this func will not be called frequently
+    // Save everytime changed, as this func will not be called frequently
     await _savePin();
   }
 
   setPin(bool v) async {
     if (_pin.value != v) {
       _pin.value = v;
-      // Save every time changed, as this func will not be called frequently
+      // Save everytime changed, as this func will not be called frequently
       await _savePin();
     }
   }
