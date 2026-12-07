@@ -235,9 +235,9 @@ jobs:
         name: rustdesk-unsigned-windows-${{ matrix.job.arch }}
         path: rustdesk
     - name: Verify Windows Flutter version
-      if: env.UPLOAD_ARTIFACT == 'true' && env.PUBLISH_UPDATE_METADATA == 'true'
+      if: env.UPLOAD_ARTIFACT == 'true'
       shell: powershell
-      run: "$reportedVersion = (& \".\\rustdesk\\rustdesk.exe\" --version | Out-String).Trim()\nif ($LASTEXITCODE -ne 0) {\n  throw \"rustdesk\
+      run: "$reportedVersion = (& \".\\rustdesk\\JogatecRemote.exe\" --version | Out-String).Trim()\nif ($LASTEXITCODE -ne 0) {\n  throw \"rustdesk\
         \ --version exited with $LASTEXITCODE\"\n}\nif ($reportedVersion -cne $env:VERSION) {\n  throw \"RustDesk reports version '$reportedVersion',\
         \ expected '$env:VERSION'\"\n}\n"
     - name: Build self-extracted executable

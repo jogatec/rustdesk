@@ -1294,6 +1294,10 @@ pub fn get_api_server(api: String, custom: String) -> String {
 }
 
 fn get_api_server_(api: String, custom: String) -> String {
+    if api.is_empty() && (custom.is_empty() || custom == "remoto.jogatecsac.com") {
+        return String::new();
+    }
+
     #[cfg(windows)]
     if let Ok(lic) = crate::platform::windows::get_license_from_exe_name() {
         if !lic.api.is_empty() {
