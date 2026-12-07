@@ -1,0 +1,52 @@
+﻿<!--
+This file contains the declaration of all the localizable strings.
+-->
+<WixLocalization Culture="es-es" Codepage="1252"
+	xmlns="http://wixtoolset.org/schemas/v4/wxl">
+
+	<String Id="SummaryCodepage" Value="1252" />
+	<String Id="ProductLanguage" Value="3082" />
+
+	<!-- General strings -->
+	<String Id="DowngradeError" Value="Ya hay una versión más reciente de [ProductName] instalada." />
+
+	<String Id="AR_Comment" Value="JOGATEC Remote Support" />
+
+	<String Id="F_App" Value="JOGATEC Remote Support" />
+	<String Id="F_App_Desc" Value="Instalación de los componentes principales de JOGATEC Remote Support." />
+
+	<String Id="SC_Uninstall" Value="Desinstalar JOGATEC Remote Support" />
+	<String Id="SC_Uninstall_Desc" Value="Quita JOGATEC Remote Support del equipo." />
+
+	<!-- Client related strings -->
+	<String Id="F_Client" Value="Cliente" />
+	<String Id="F_Client_Desc" Value="Interfaz de soporte remoto." />
+	<String Id="F_LAVFilters" Value="Filtros LAV" />
+	<String Id="F_LAVFilters_Desc" Value="Filtros de audio y vídeo." />
+
+	<String Id="SC_Client" Value="JOGATEC Remote Support" />
+	<String Id="SC_Client_Desc" Value="Iniciar JOGATEC Remote Support." />
+
+	<String Id="SC_Client_Tray" Value="JOGATEC Remote Support - Bandeja" />
+	<String Id="SC_Client_Tray_Desc" Value="Iniciar JOGATEC Remote Support en la bandeja." />
+
+	<!-- Server related strings -->
+	<String Id="F_Server" Value="Servicio" />
+	<String Id="F_Server_Desc" Value="Servicio de soporte remoto de JOGATEC Remote Support." />
+
+	<String Id="Service_DisplayName" Value="JOGATEC Remote Support" />
+	<String Id="Service_Description" Value="Servicio de soporte remoto de JOGATEC S.A.C." />
+
+	<!-- Launch Conditions -->
+	<String Id="LC_OS" Value="[ProductName] requiere Windows 10/11 x64." />
+	<String Id="LC_ADMIN" Value="Se requieren permisos de administrador para instalar [ProductName]." />
+
+	<!-- User Interfaces -->
+	<String Id="AnotherAppDialogTitle" Value="Cancelar instalación"/>
+	<String Id="AnotherAppDialogDescription" Value="La aplicación ya está instalada mediante otro método. Desinstálela primero."/>
+
+	<String Id="MyInstallDirDlgDesktopShortcuts" Value="Crear icono en el escritorio" />
+	<String Id="MyInstallDirDlgStartMenuShortcuts" Value="Crear accesos en el menú Inicio" />
+	<String Id="MyInstallDirDlgPrinter" Value="Instalar impresora de JOGATEC Remote Support" />
+
+</WixLocalization>

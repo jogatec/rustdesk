@@ -14,7 +14,7 @@ jobs:
     steps:
     - uses: actions/checkout@v4
       with:
-        ref: 6d7704f7fa8fe383ccd246cac78e830f146a79c3
+        ref: ${{ github.sha }}
         submodules: recursive
         persist-credentials: false
     - name: Verify compiled source provenance
@@ -44,27 +44,24 @@ jobs:
         $pe = [BitConverter]::ToInt32($b, 60)
 
         if ([BitConverter]::ToUInt16($b, $pe + 4) -ne 0x8664) { throw ''Payload is not x64'' }'
-    - name: Build portable from compiled payload
-      shell: bash
-      run: 'sed -i ''/dpiAware/d'' res/manifest.xml
+    - name: Download verified portable from successful packaging
+      uses: actions/download-artifact@v4
+      with:
+        name: JOGATEC-Remote-Support-Windows-x64
+        path: pilot-previous
+        github-token: ${{ github.token }}
+        run-id: 47929220132
+    - name: Reuse verified portable
+      shell: pwsh
+      run: 'New-Item -ItemType Directory SignOutput | Out-Null
 
-        pushd libs/portable
-
-        pip3 install -r requirements.txt
-
-        python3 generate.py -f ../../rustdesk/ -o . -e ../../rustdesk/JogatecRemote.exe
-
-        popd
-
-        mkdir -p SignOutput
-
-        cp target/release/rustdesk-portable-packer.exe SignOutput/JogatecRemote.exe'
+        Copy-Item pilot-previous/JogatecRemote.exe SignOutput/JogatecRemote.exe'
     - uses: microsoft/setup-msbuild@v2
     - name: Build JOGATEC MSI
       shell: pwsh
       run: 'Push-Location res/msi
 
-        python preprocess.py --arp --revision-version 1 -d ../../rustdesk --app-name JogatecRemote --manufacturer "JOGATEC S.A.C."
+        python preprocess.py --arp --revision-version 2 -d ../../rustdesk --app-name JogatecRemote --manufacturer "JOGATEC S.A.C."
 
         if ($LASTEXITCODE -ne 0) { throw ''MSI preprocessing failed'' }
 
@@ -72,11 +69,11 @@ jobs:
 
         if ($LASTEXITCODE -ne 0) { throw ''NuGet restore failed'' }
 
-        msbuild msi.sln -p:Configuration=Release -p:Platform=x64 /p:TargetVersion=Windows10
+        msbuild msi.sln -p:Configuration=Release -p:Platform=x64 /p:TargetVersion=Windows10 /p:Cultures=es-es
 
         if ($LASTEXITCODE -ne 0) { throw ''MSI build failed'' }
 
-        $msi = Get-ChildItem Package/bin/*/Release/en-us/Package.msi | Select-Object -First 1
+        $msi = Get-ChildItem Package/bin/*/Release/es-es/Package.msi | Select-Object -First 1
 
         Copy-Item $msi.FullName ../../SignOutput/JogatecRemote-x64.msi
 
@@ -87,7 +84,9 @@ jobs:
 
         Copy-Item JOGATEC-PILOTO.md SignOutput/
 
-        Set-Content SignOutput/SOURCE.txt ''https://github.com/jogatec/rustdesk/tree/6d7704f7fa8fe383ccd246cac78e830f146a79c3''
+        Set-Content SignOutput/SOURCE.txt ''Runtime: https://github.com/jogatec/rustdesk/tree/6d7704f7fa8fe383ccd246cac78e830f146a79c3''
+
+        Add-Content SignOutput/SOURCE.txt "Packaging: https://github.com/jogatec/rustdesk/tree/${{ github.sha }}"
 
         git archive --format=zip --output=SignOutput/JOGATEC-source.zip HEAD
 
