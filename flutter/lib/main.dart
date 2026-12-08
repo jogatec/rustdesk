@@ -525,7 +525,7 @@ class _AppState extends State<App> with WidgetsBindingObserver {
                       data: MediaQuery.of(context).copyWith(
                         textScaler: TextScaler.linear(1.0),
                       ),
-                      child: JogatecCampaignShell(child: child ?? Container()),
+                      child: JogatecCampaignShell(navigatorKey: globalKey, child: child ?? Container()),
                     ),
                   )
               : (context, child) {
@@ -534,7 +534,7 @@ class _AppState extends State<App> with WidgetsBindingObserver {
                   if ((isDesktop && desktopType == DesktopType.main) ||
                       isWebDesktop) {
                     child = keyListenerBuilder(context, child);
-                    child = JogatecCampaignShell(windowsInstalled: isWindows && bind.mainIsInstalled(), child: child);
+                    child = JogatecCampaignShell(navigatorKey: globalKey, windowsInstalled: isWindows && bind.mainIsInstalled(), child: child);
                   }
                   if (isLinux) {
                     return buildVirtualWindowFrame(context, child);
@@ -553,7 +553,7 @@ Widget _keepScaleBuilder(BuildContext context, Widget? child) {
     data: MediaQuery.of(context).copyWith(
       textScaler: TextScaler.linear(1.0),
     ),
-    child: JogatecCampaignShell(child: child ?? Container()),
+    child: JogatecCampaignShell(navigatorKey: globalKey, child: child ?? Container()),
   );
 }
 
@@ -585,7 +585,7 @@ Widget keyListenerBuilder(BuildContext context, Widget? child) {
     includeSemantics: !isWeb,
     // `skipTraversal: isWeb` is to fix "Bad state: RenderBox was not laid out: minified:aeL#c19e4"
     focusNode: FocusNode(skipTraversal: isWeb),
-    child: JogatecCampaignShell(child: child ?? Container()),
+    child: JogatecCampaignShell(navigatorKey: globalKey, child: child ?? Container()),
     onKey: (RawKeyEvent event) {
       if (event.logicalKey == LogicalKeyboardKey.shiftLeft) {
         if (event is RawKeyDownEvent) {

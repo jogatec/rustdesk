@@ -28,10 +28,12 @@ void main() {
     CampaignService.instance.document=CampaignDocument.parse(jsonEncode({
       'schema_version':1,'expires_at':now.add(const Duration(hours:1)).toIso8601String(),
       'campaigns':[{'id':'layout-test','text':'Sponsor test','starts_at':now.subtract(const Duration(days:1)).toIso8601String(),
-        'ends_at':now.add(const Duration(hours:1)).toIso8601String(),'placements':['banner'],'platforms':['desktop'],'duration_seconds':15}]}));
+        'ends_at':now.add(const Duration(hours:1)).toIso8601String(),'placements':['banner'],'platforms':['desktop','mobile','tv'],'duration_seconds':15}]}));
+    final nav = GlobalKey<NavigatorState>();
     await tester.pumpWidget(MaterialApp(
+      navigatorKey: nav,
       navigatorObservers:[JogatecCampaignObserver()],
-      builder:(context,child)=>JogatecCampaignShell(child:child!),
+      builder:(context,child)=>JogatecCampaignShell(navigatorKey:nav,child:child!),
       home:Builder(builder:(context)=>Scaffold(body:TextButton(
         child:const Text('Remote test'),onPressed:()=>Navigator.push(context,MaterialPageRoute<void>(
           builder:(_)=>const Scaffold(body:Text('Session test')))))))));

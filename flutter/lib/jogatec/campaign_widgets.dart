@@ -35,8 +35,8 @@ class CampaignCard extends StatelessWidget {
         overflow: TextOverflow.ellipsis, style: TextStyle(color: Colors.white, fontSize: CampaignService.instance.platform == 'tv' ? 20 : 13)))),
       if (campaign.link != null) TextButton(onPressed: () => launchUrl(campaign.link!, mode: LaunchMode.externalApplication),
         child: const Text('Ver', style: TextStyle(color: Color(0xffffd18a)))),
-      if (onClose != null) IconButton(tooltip: 'Cerrar aviso', onPressed: onClose,
-        icon: const Icon(Icons.close, color: Colors.white)),
+      if (onClose != null) IconButton(onPressed: onClose,
+        icon: const Icon(Icons.close, color: Colors.white, semanticLabel: 'Cerrar aviso')),
     ]),
   );
 }
@@ -44,7 +44,8 @@ class CampaignCard extends StatelessWidget {
 class JogatecCampaignShell extends StatefulWidget {
   final Widget child;
   final bool windowsInstalled;
-  const JogatecCampaignShell({super.key, required this.child, this.windowsInstalled = false});
+  final GlobalKey<NavigatorState> navigatorKey;
+  const JogatecCampaignShell({super.key, required this.child, required this.navigatorKey, this.windowsInstalled = false});
   @override
   State<JogatecCampaignShell> createState() => _ShellState();
 }
@@ -118,7 +119,7 @@ class _ShellState extends State<JogatecCampaignShell> with WidgetsBindingObserve
           constraints: const BoxConstraints(maxWidth: 600), child: CampaignCard(campaign: notice!, onClose: () => setState(() => notice = null))))),
       ])),
       if (banner != null) SafeArea(top: false, child: SizedBox(height: service.platform == 'tv' ? 112 : 80, child: CampaignCard(campaign: banner!))),
-      if (service.homeVisible) JogatecUpdateButton(windowsInstalled: widget.windowsInstalled),
+      if (service.homeVisible) JogatecUpdateButton(navigatorKey: widget.navigatorKey, windowsInstalled: widget.windowsInstalled),
     ]),
   );
 }

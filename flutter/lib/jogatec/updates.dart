@@ -103,13 +103,16 @@ class JogatecUpdates {
 
 class JogatecUpdateButton extends StatefulWidget {
   final bool windowsInstalled;
-  const JogatecUpdateButton({super.key, this.windowsInstalled = false});
+  final GlobalKey<NavigatorState> navigatorKey;
+  const JogatecUpdateButton({super.key, required this.navigatorKey, this.windowsInstalled = false});
   @override
   State<JogatecUpdateButton> createState() => _UpdateButtonState();
 }
 class _UpdateButtonState extends State<JogatecUpdateButton> {
   bool busy = false;
   Future<void> check() async {
+    final uiContext = widget.navigatorKey.currentState?.overlay?.context;
+    if (uiContext == null) return;
     setState(() => busy = true);
     String message;
     try {
@@ -117,7 +120,7 @@ class _UpdateButtonState extends State<JogatecUpdateButton> {
       if (release == null) { message = 'Ya tiene la versión disponible más reciente.'; }
       else {
         if (!mounted) return;
-        final consent = await showDialog<bool>(context: context, builder: (c) => AlertDialog(
+        final consent = await showDialog<bool>(context: uiContext, builder: (c) => AlertDialog(
           title: Text('Actualización ${release.version}'),
           content: const Text('Se descargará una actualización verificada. No se instalará automáticamente ni interrumpirá las sesiones.'),
           actions: [TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Ahora no')),
@@ -128,8 +131,8 @@ class _UpdateButtonState extends State<JogatecUpdateButton> {
       }
     } catch (error) { message = error is StateError ? error.message.toString() : 'No se pudo verificar o descargar la actualización. Puede seguir trabajando.'; }
     finally { if (mounted) setState(() => busy = false); }
-    if (!mounted) return;
-    await showDialog<void>(context: context, builder: (c) => AlertDialog(title: const Text('Actualizaciones JOGATEC'),
+    if (!mounted || !uiContext.mounted) return;
+    await showDialog<void>(context: uiContext, builder: (c) => AlertDialog(title: const Text('Actualizaciones JOGATEC'),
       content: SelectableText(message), actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('Cerrar'))]));
   }
   @override
