@@ -13,7 +13,8 @@ permissions:
   contents: read
   actions: read
 concurrency:
-  group: jogatec-android
+  group: ${{ contains(github.event.head_commit.message, '[windows-only]') && format('jogatec-android-skip-{0}', github.run_id) || 'jogatec-android'
+    }}
   cancel-in-progress: false
 env:
   RUST_VERSION: '1.75'
