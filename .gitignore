@@ -61,3 +61,8 @@ flutter/web/
 # Local git worktrees
 .worktrees/
 flutter/*.sh
+
+# JOGATEC signing material must be provisioned outside the repository.
+JOGATEC-*-release.jks
+jogatec-update-private.pem
+jogatec-signing/

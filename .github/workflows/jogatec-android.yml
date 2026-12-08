@@ -41,12 +41,19 @@ jobs:
           os: ubuntu-24.04
           reltype: release
           suffix: ''
-        - arch: x86_64
-          target: x86_64-linux-android
-          os: ubuntu-24.04
-          reltype: release
-          suffix: ''
     steps:
+    - name: Checkout source code
+      uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+      with:
+        persist-credentials: false
+        submodules: recursive
+    - name: Restore native Cargo cache
+      uses: actions/cache@v4
+      with:
+        path: android-libs
+        key: jogatec-final-native-${{ matrix.job.target }}-${{ env.RUST_VERSION }}-${{ env.NDK_VERSION }}-${{ env.VCPKG_COMMIT_ID }}-${{ hashFiles('Cargo.lock',
+          'Cargo.toml', 'src/**', 'libs/**', 'flutter/ndk*.sh', 'flutter/build_android_deps.sh', '.cargo/**') }}
+      id: native-cache
     - name: Free Disk Space (Ubuntu)
       uses: jlumbroso/free-disk-space@54081f138730dfa15788a46383842cd2f914a1be
       with:
@@ -57,48 +64,41 @@ jobs:
         large-packages: false
         docker-images: true
         swap-storage: false
+      if: ${{ steps.native-cache.outputs.cache-hit != 'true' }}
     - name: Install dependencies
-      run: "sudo apt-get update\nsudo apt-get install -y \\\n     clang \\\n     cmake \\\n     curl \\\n     gcc-multilib \\\n     git \\\n \
-        \    g++ \\\n     g++-multilib \\\n     libayatana-appindicator3-dev \\\n     libasound2-dev \\\n     libc6-dev \\\n     libclang-dev\
-        \ \\\n     libunwind-dev \\\n     libgstreamer1.0-dev \\\n     libgstreamer-plugins-base1.0-dev \\\n     libgtk-3-dev \\\n     libpulse-dev\
-        \ \\\n     libva-dev \\\n     libxcb-randr0-dev \\\n     libxcb-shape0-dev \\\n     libxcb-xfixes0-dev \\\n     libxdo-dev \\\n     libxfixes-dev\
-        \ \\\n     llvm-dev \\\n     nasm \\\n     ninja-build \\\n     openjdk-17-jdk-headless \\\n     pkg-config \\\n     tree \\\n     wget\n"
-    - name: Checkout source code
-      uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
-      with:
-        persist-credentials: false
-        submodules: recursive
-    - name: Restore native Cargo cache
-      uses: actions/cache@v4
-      with:
-        path: '~/.cargo/registry
+      run: 'sudo env DEBIAN_FRONTEND=noninteractive timeout 8m apt-get -o Acquire::ForceIPv4=true -o Acquire::Retries=2 -o Acquire::http::Timeout=30
+        update
 
-          ~/.cargo/git
-
-          target/${{ matrix.job.target }}/release'
-        key: jogatec-native-${{ matrix.job.target }}-${{ hashFiles('Cargo.lock', 'src/**', 'libs/base/**') }}
+        sudo env DEBIAN_FRONTEND=noninteractive timeout 8m apt-get -o Acquire::ForceIPv4=true -o Acquire::Retries=2 -o Acquire::http::Timeout=30
+        install -y clang cmake curl gcc-multilib git g++ g++-multilib libc6-dev libclang-dev libunwind-dev llvm-dev nasm ninja-build pkg-config
+        wget'
+      if: ${{ steps.native-cache.outputs.cache-hit != 'true' }}
     - name: Check JNI natives are in ffi.FFI
       shell: bash
       run: "bad=0\ngrep -rnE --include='*.rs' 'fn Java_' src libs | grep -v 'fn Java_ffi_FFI_' && bad=1\ngrep -rl --include='*.kt' 'external fun'\
         \ flutter/android \\\n  | grep -vx 'flutter/android/app/src/main/kotlin/ffi.kt' && bad=1\ngrep -rn --include='*.rs' 'com/carriez' src\
         \ libs && bad=1\nif [ \"$bad\" = 1 ]; then\n  echo \"::error::Declare Android natives in ffi.FFI, export them as Java_ffi_FFI_*, and do\
         \ not look up app classes by name (see AGENTS.md)\"\n  exit 1\nfi\n"
+      if: ${{ steps.native-cache.outputs.cache-hit != 'true' }}
     - uses: nttld/setup-ndk@ed92fe6cadad69be94a966a7ee3271275e62f779
       id: setup-ndk
       with:
         ndk-version: ${{ env.NDK_VERSION }}
         add-to-path: true
+      if: ${{ steps.native-cache.outputs.cache-hit != 'true' }}
     - name: Setup vcpkg with Github Actions binary cache
       uses: lukka/run-vcpkg@b1a0dd252f06b9e25b3c022a9a03bd7a427fb6a2
       with:
         vcpkgDirectory: /opt/artifacts/vcpkg
         vcpkgGitCommitId: ${{ env.VCPKG_COMMIT_ID }}
         doNotCache: false
+      if: ${{ steps.native-cache.outputs.cache-hit != 'true' }}
     - name: Restore vcpkg binary cache
       id: vcpkg-cache
       uses: ./.github/actions/vcpkg-cache-restore
       with:
         name: ${{ matrix.job.target }}
+      if: ${{ steps.native-cache.outputs.cache-hit != 'true' }}
     - name: Install vcpkg dependencies
       env:
         VCPKG_BINARY_SOURCES: ${{ steps.vcpkg-cache.outputs.binary-sources || 'clear' }}
@@ -107,10 +107,12 @@ jobs:
         \ \"${ANDROID_TARGET}\"; then\n  find \"${VCPKG_ROOT}/\" -name \"*.log\" | while read -r _1; do\n    echo \"$_1:\"\n    echo \"======\"\
         \n    cat \"$_1\"\n    echo \"======\"\n    echo \"\"\n  done\n  exit 1\nfi\n"
       shell: bash
+      if: ${{ steps.native-cache.outputs.cache-hit != 'true' }}
     - name: Save vcpkg binary cache
       uses: ./.github/actions/vcpkg-cache-save
       with:
         name: ${{ matrix.job.target }}
+      if: ${{ steps.native-cache.outputs.cache-hit != 'true' }}
     - name: Restore bridge files
       uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
       with:
@@ -118,11 +120,13 @@ jobs:
         path: ./
         github-token: ${{ github.token }}
         run-id: 47973064447
+      if: ${{ steps.native-cache.outputs.cache-hit != 'true' }}
     - name: Install Rust toolchain
       uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9
       with:
         toolchain: ${{ env.RUST_VERSION }}
         components: rustfmt
+      if: ${{ steps.native-cache.outputs.cache-hit != 'true' }}
     - name: Build rustdesk lib
       env:
         ANDROID_NDK_HOME: ${{ steps.setup-ndk.outputs.ndk-path }}
@@ -138,6 +142,7 @@ jobs:
         \ aarch64) ABI=arm64-v8a; TRIPLE=aarch64-linux-android;;\n armv7) ABI=armeabi-v7a; TRIPLE=arm-linux-androideabi;;\n x86_64) ABI=x86_64;\
         \ TRIPLE=x86_64-linux-android;;\nesac\nmkdir -p android-libs/$ABI\ncp target/${{ matrix.job.target }}/release/liblibrustdesk.so android-libs/$ABI/librustdesk.so\n\
         cp \"$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/$TRIPLE/libc++_shared.so\" android-libs/$ABI/\n"
+      if: ${{ steps.native-cache.outputs.cache-hit != 'true' }}
     - name: Upload Rustdesk library to Artifacts
       uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
       with:
@@ -146,6 +151,7 @@ jobs:
         retention-days: 30
     if: ${{ !contains(github.event.head_commit.message, '[android-package-only]') && !contains(github.event.head_commit.message, '[windows-only]')
       }}
+    timeout-minutes: 60
   package:
     runs-on: ubuntu-24.04
     needs:
@@ -162,7 +168,6 @@ jobs:
         submodules: recursive
         persist-credentials: false
     - name: Validate native source reuse
-      if: ${{ contains(github.event.head_commit.message, '[android-package-only]') }}
       shell: bash
       run: 'git fetch --depth 1 origin 62d6b55852ff9f10693aa2bfe70707c56da83859
 
@@ -173,6 +178,14 @@ jobs:
         java-version: '17'
         cache: gradle
     - uses: dtolnay/rust-toolchain@1.75
+      with:
+        toolchain: '1.75'
+    - uses: actions/cache@v4
+      with:
+        path: '~/.cargo/registry
+
+          ~/.cargo/git'
+        key: jogatec-android-metadata-${{ hashFiles('Cargo.lock') }}
     - uses: subosito/flutter-action@v2
       with:
         flutter-version: 3.24.5
@@ -191,14 +204,21 @@ jobs:
         path: .
         github-token: ${{ github.token }}
         run-id: 47973064447
-    - name: Combine native ABIs
+    - name: Combine cached ARM native ABIs
       uses: actions/download-artifact@v4
       with:
         pattern: android-native-*
         merge-multiple: true
         path: flutter/android/app/src/main/jniLibs
         github-token: ${{ github.token }}
-        run-id: ${{ contains(github.event.head_commit.message, '[android-package-only]') && '48105877130' || github.run_id }}
+        run-id: ${{ contains(github.event.head_commit.message, '[android-package-only]') && vars.JOGATEC_ANDROID_ARM_RUN_ID || github.run_id }}
+    - name: Reuse verified x86_64 native library
+      uses: actions/download-artifact@v4
+      with:
+        name: android-native-x86_64
+        path: flutter/android/app/src/main/jniLibs
+        github-token: ${{ github.token }}
+        run-id: 48105877130
     - name: Configure persistent release signing
       shell: bash
       run: 'python3 res/jogatec/configure_android_signing.py
@@ -238,6 +258,7 @@ jobs:
         retention-days: 30
     if: ${{ always() && !contains(github.event.head_commit.message, '[windows-only]') && (needs.native.result == 'success' || contains(github.event.head_commit.message,
       '[android-package-only]')) }}
+    timeout-minutes: 40
   smoke:
     runs-on: ubuntu-24.04
     needs:
@@ -334,3 +355,4 @@ jobs:
 
           android-runtime-errors.txt'
         retention-days: 30
+    timeout-minutes: 25
