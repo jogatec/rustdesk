@@ -11,6 +11,7 @@ name: JOGATEC desktop branding update
     - flutter/assets/jogatec_agreement.txt
     - flutter/lib/desktop/pages/desktop_setting_page.dart
     - flutter/lib/desktop/pages/install_page.dart
+    - flutter/test/jogatec_agreement_test.dart
 permissions:
   contents: read
   actions: read
@@ -97,6 +98,9 @@ jobs:
     - name: Get Flutter packages (lockfile enforced)
       working-directory: flutter
       run: flutter pub get --enforce-lockfile
+    - name: Test local privacy agreement
+      working-directory: flutter
+      run: flutter test test/jogatec_agreement_test.dart
     - name: Build updated desktop interface
       shell: pwsh
       run: '$coreBefore = (Get-FileHash rustdesk/librustdesk.dll -Algorithm SHA256).Hash
