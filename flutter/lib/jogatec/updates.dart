@@ -102,7 +102,8 @@ class JogatecUpdates {
 }
 
 class JogatecUpdateButton extends StatefulWidget {
-  const JogatecUpdateButton({super.key});
+  final bool windowsInstalled;
+  const JogatecUpdateButton({super.key, this.windowsInstalled = false});
   @override
   State<JogatecUpdateButton> createState() => _UpdateButtonState();
 }
@@ -112,7 +113,7 @@ class _UpdateButtonState extends State<JogatecUpdateButton> {
     setState(() => busy = true);
     String message;
     try {
-      final release = await JogatecUpdates.check(Platform.isAndroid ? 'apk' : 'msi');
+      final release = await JogatecUpdates.check(Platform.isAndroid ? 'apk' : widget.windowsInstalled ? 'msi' : 'exe');
       if (release == null) { message = 'Ya tiene la versión disponible más reciente.'; }
       else {
         if (!mounted) return;

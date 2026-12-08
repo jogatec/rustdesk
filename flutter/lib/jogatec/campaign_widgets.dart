@@ -30,7 +30,8 @@ class CampaignCard extends StatelessWidget {
 
 class JogatecCampaignShell extends StatefulWidget {
   final Widget child;
-  const JogatecCampaignShell({super.key, required this.child});
+  final bool windowsInstalled;
+  const JogatecCampaignShell({super.key, required this.child, this.windowsInstalled = false});
   @override
   State<JogatecCampaignShell> createState() => _ShellState();
 }
@@ -99,7 +100,7 @@ class _ShellState extends State<JogatecCampaignShell> with WidgetsBindingObserve
           constraints: const BoxConstraints(maxWidth: 600), child: CampaignCard(campaign: notice!, onClose: () => setState(() => notice = null))))),
       ])),
       if (banner != null) SafeArea(top: false, child: SizedBox(height: service.platform == 'tv' ? 112 : 80, child: CampaignCard(campaign: banner!))),
-      const JogatecUpdateButton(),
+      JogatecUpdateButton(windowsInstalled: widget.windowsInstalled),
     ]),
   );
 }

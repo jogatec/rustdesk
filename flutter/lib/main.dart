@@ -533,7 +533,7 @@ class _AppState extends State<App> with WidgetsBindingObserver {
                   if ((isDesktop && desktopType == DesktopType.main) ||
                       isWebDesktop) {
                     child = keyListenerBuilder(context, child);
-                    child = JogatecCampaignShell(child: child);
+                    child = JogatecCampaignShell(windowsInstalled: isWindows && bind.mainIsInstalled(), child: child);
                   }
                   if (isLinux) {
                     return buildVirtualWindowFrame(context, child);
