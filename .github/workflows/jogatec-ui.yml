@@ -30,9 +30,9 @@ jobs:
       shell: pwsh
       env:
         GH_TOKEN: ${{ github.token }}
-      run: '$run = Invoke-RestMethod -Headers @{ Authorization = "Bearer $env:GH_TOKEN" } -Uri https://api.github.com/repos/jogatec/rustdesk/actions/runs/47918716061
+      run: '$run = Invoke-RestMethod -Headers @{ Authorization = "Bearer $env:GH_TOKEN" } -Uri https://api.github.com/repos/jogatec/rustdesk/actions/runs/47973064447
 
-        if ($run.head_sha -ne ''6d7704f7fa8fe383ccd246cac78e830f146a79c3'' -or $run.head_branch -ne ''jogatec-custom'') { throw ''Unexpected source
+        if ($run.head_sha -ne ''bf73a7d61b04698981bacca2e74afb3bbadb7b8c'' -or $run.head_branch -ne ''jogatec-custom'') { throw ''Unexpected source
         run'' }'
     - name: Download verified compiled payload
       uses: actions/download-artifact@v4
@@ -40,7 +40,7 @@ jobs:
         name: rustdesk-unsigned-windows-x86_64
         path: rustdesk
         github-token: ${{ github.token }}
-        run-id: 47918716061
+        run-id: 47973064447
     - uses: dtolnay/rust-toolchain@1.75
     - name: Verify payload x64 and version
       shell: pwsh
@@ -53,20 +53,13 @@ jobs:
         $pe = [BitConverter]::ToInt32($b, 60)
 
         if ([BitConverter]::ToUInt16($b, $pe + 4) -ne 0x8664) { throw ''Payload is not x64'' }'
-    - name: Download verified portable from successful packaging
-      uses: actions/download-artifact@v4
-      with:
-        name: JOGATEC-Remote-Support-Windows-x64
-        path: pilot-previous
-        github-token: ${{ github.token }}
-        run-id: 47929220132
     - name: Restore matching Dart bridge
       uses: actions/download-artifact@v4
       with:
         name: bridge-artifact
         path: .
         github-token: ${{ github.token }}
-        run-id: 47918716061
+        run-id: 47973064447
     - name: Install flutter
       id: flutter
       uses: subosito/flutter-action@2783a3f08e1baf891508463f8c6653c258246225
@@ -169,7 +162,7 @@ jobs:
 
         Copy-Item JOGATEC-PILOTO.md SignOutput/
 
-        Set-Content SignOutput/SOURCE.txt ''Core: https://github.com/jogatec/rustdesk/tree/6d7704f7fa8fe383ccd246cac78e830f146a79c3''
+        Set-Content SignOutput/SOURCE.txt ''Core: https://github.com/jogatec/rustdesk/tree/bf73a7d61b04698981bacca2e74afb3bbadb7b8c''
 
         Add-Content SignOutput/SOURCE.txt "Interface and packaging: https://github.com/jogatec/rustdesk/tree/${{ github.sha }}"
 
