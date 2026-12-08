@@ -517,6 +517,7 @@ class _AppState extends State<App> with WidgetsBindingObserver {
           navigatorObservers: [
             // FirebaseAnalyticsObserver(analytics: analytics),
             BotToastNavigatorObserver(),
+            JogatecCampaignObserver(),
           ],
           builder: isAndroid
               ? (context, child) => AccessibilityListener(

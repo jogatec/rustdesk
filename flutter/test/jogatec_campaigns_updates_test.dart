@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'package:cryptography/cryptography.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_hbb/jogatec/campaign_widgets.dart';
 import 'package:flutter_hbb/jogatec/campaigns.dart';
 import 'package:flutter_hbb/jogatec/updates.dart';
 
@@ -20,6 +22,28 @@ void main() {
     expect(service.take('connect', at:now.add(const Duration(seconds:61)))?.id, 'pilot');
     expect(service.take('connect', at:now.add(const Duration(hours:2))), isNull);
     expect(() => CampaignDocument.parse('{"schema_version":5}'), throwsFormatException);
+  });
+  testWidgets('Session routes keep full viewport without banner or update controls', (tester) async {
+    final now=DateTime.now().toUtc();
+    CampaignService.instance.document=CampaignDocument.parse(jsonEncode({
+      'schema_version':1,'expires_at':now.add(const Duration(hours:1)).toIso8601String(),
+      'campaigns':[{'id':'layout-test','text':'Sponsor test','starts_at':now.subtract(const Duration(days:1)).toIso8601String(),
+        'ends_at':now.add(const Duration(hours:1)).toIso8601String(),'placements':['banner'],'platforms':['desktop'],'duration_seconds':15}]}));
+    await tester.pumpWidget(MaterialApp(
+      navigatorObservers:[JogatecCampaignObserver()],
+      builder:(context,child)=>JogatecCampaignShell(child:child!),
+      home:Builder(builder:(context)=>Scaffold(body:TextButton(
+        child:const Text('Remote test'),onPressed:()=>Navigator.push(context,MaterialPageRoute<void>(
+          builder:(_)=>const Scaffold(body:Text('Session test')))))))));
+    await tester.pumpAndSettle();
+    expect(find.text('Sponsor test'),findsOneWidget);
+    await tester.tap(find.text('Remote test'));
+    await tester.pumpAndSettle();
+    expect(find.text('Session test'),findsOneWidget);
+    expect(find.text('Sponsor test'),findsNothing);
+    expect(find.text('Buscar actualizaciones'),findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
   });
   test('Only signed unexpired JOGATEC releases on the trusted host are accepted', () async {
     final algorithm = Ed25519();

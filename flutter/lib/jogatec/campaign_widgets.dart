@@ -6,6 +6,19 @@ import 'package:url_launcher/url_launcher.dart';
 import 'campaigns.dart';
 import 'updates.dart';
 
+
+class JogatecCampaignObserver extends NavigatorObserver {
+  void update(Route<dynamic>? route) => WidgetsBinding.instance.addPostFrameCallback((_) {
+    CampaignService.instance.home(route?.isFirst ?? true);
+  });
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) => update(route);
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) => update(previousRoute);
+  @override
+  void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) => update(newRoute);
+}
+
 class CampaignCard extends StatelessWidget {
   final Campaign campaign;
   final VoidCallback? onClose;
@@ -41,7 +54,7 @@ class _ShellState extends State<JogatecCampaignShell> with WidgetsBindingObserve
   Timer? _clock;
   DateTime? splashEnds, bannerEnds, noticeEnds;
   late DateTime splashDeadline;
-  bool splashTaken = false, resumed = true;
+  bool splashTaken = false, resumed = true, lastHome = true;
   @override
   void initState() {
     super.initState(); WidgetsBinding.instance.addObserver(this);
@@ -59,6 +72,7 @@ class _ShellState extends State<JogatecCampaignShell> with WidgetsBindingObserve
     var tv = false;
     try { tv = await const MethodChannel('jogatec/platform').invokeMethod<bool>('isTv') ?? false; } catch (_) { }
     if (!mounted) return;
+    service.foreground(true);
     await service.start(tv ? 'tv' : defaultTargetPlatform == TargetPlatform.android ? 'mobile' : 'desktop');
   }
   @override
@@ -69,13 +83,17 @@ class _ShellState extends State<JogatecCampaignShell> with WidgetsBindingObserve
   }
   void _changed() {
     if (!mounted || !resumed) return;
+    final oldSplash = splash, oldBanner = banner, oldNotice = notice;
+    final homeChanged = lastHome != service.homeVisible;
+    lastHome = service.homeVisible;
     final now = DateTime.now();
-    if (!splashTaken && now.isBefore(splashDeadline)) {
+    if (service.homeVisible && !splashTaken && now.isBefore(splashDeadline)) {
       final dynamicSplash = service.take('splash');
       if (dynamicSplash != null) { splash = dynamicSplash; splashTaken = true; splashEnds = splashDeadline; }
     }
     if (splashEnds != null && !now.isBefore(splashEnds!)) splash = null;
-    if (bannerEnds == null || !now.isBefore(bannerEnds!)) {
+    if (!service.homeVisible) { banner = null; bannerEnds = null; splash = null; }
+    else if (bannerEnds == null || !now.isBefore(bannerEnds!)) {
       banner = service.take('banner'); bannerEnds = now.add(Duration(seconds: banner?.duration ?? 5));
     }
     if (service.notice != null) {
@@ -83,10 +101,10 @@ class _ShellState extends State<JogatecCampaignShell> with WidgetsBindingObserve
       noticeEnds = now.add(Duration(seconds: notice!.duration));
     }
     if (noticeEnds != null && !now.isBefore(noticeEnds!)) notice = null;
-    setState(() {});
+    if (homeChanged || oldSplash != splash || oldBanner != banner || oldNotice != notice) setState(() {});
   }
   @override
-  void dispose() { service.removeListener(_changed); WidgetsBinding.instance.removeObserver(this); _clock?.cancel(); super.dispose(); }
+  void dispose() { service.foreground(false); service.removeListener(_changed); WidgetsBinding.instance.removeObserver(this); _clock?.cancel(); super.dispose(); }
   @override
   Widget build(BuildContext context) => FocusTraversalGroup(
     policy: ReadingOrderTraversalPolicy(),
@@ -100,7 +118,7 @@ class _ShellState extends State<JogatecCampaignShell> with WidgetsBindingObserve
           constraints: const BoxConstraints(maxWidth: 600), child: CampaignCard(campaign: notice!, onClose: () => setState(() => notice = null))))),
       ])),
       if (banner != null) SafeArea(top: false, child: SizedBox(height: service.platform == 'tv' ? 112 : 80, child: CampaignCard(campaign: banner!))),
-      JogatecUpdateButton(windowsInstalled: widget.windowsInstalled),
+      if (service.homeVisible) JogatecUpdateButton(windowsInstalled: widget.windowsInstalled),
     ]),
   );
 }

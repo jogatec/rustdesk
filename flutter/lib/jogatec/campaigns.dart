@@ -88,13 +88,21 @@ class CampaignService extends ChangeNotifier {
   final Map<String, DateTime> _shown = {};
   Timer? _refresh;
   bool _started = false, _fetching = false;
+  bool homeVisible = true;
   bool _foreground = true;
+  void home(bool value) {
+    if (homeVisible == value) return;
+    homeVisible = value;
+    if (!value) _refresh?.cancel();
+    else if (_foreground && _started && !_fetching) unawaited(refresh());
+    notifyListeners();
+  }
   Future<void> _historyWrite = Future<void>.value();
   String platform = 'desktop';
   void foreground(bool value) {
     _foreground = value;
     if (!value) { _refresh?.cancel(); }
-    else if (_started && !_fetching) { unawaited(refresh()); }
+    else if (homeVisible && _started && !_fetching) { unawaited(refresh()); }
   }
   Campaign? notice;
   final Map<Uri, Future<Uint8List?>> _images = {};
@@ -143,7 +151,7 @@ class CampaignService extends ChangeNotifier {
     finally {
       _fetching = false;
       _refresh?.cancel();
-      if (_foreground) _refresh = Timer(Duration(seconds: document?.refreshSeconds ?? 900), () => unawaited(refresh()));
+      if (_foreground && homeVisible) _refresh = Timer(Duration(seconds: document?.refreshSeconds ?? 900), () => unawaited(refresh()));
     }
   }
   Campaign? take(String placement, {DateTime? at}) {

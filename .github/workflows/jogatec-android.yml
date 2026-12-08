@@ -282,7 +282,13 @@ jobs:
 
           adb wait-for-device
 
-          adb shell ip route del default || true
+          adb shell iptables -P OUTPUT DROP
+
+          adb shell iptables -I OUTPUT 1 -o lo -j ACCEPT
+
+          adb shell ip6tables -P OUTPUT DROP
+
+          adb shell ip6tables -I OUTPUT 1 -o lo -j ACCEPT
 
           adb install "$RUNNER_TEMP/jogatec-qa.apk"
 
