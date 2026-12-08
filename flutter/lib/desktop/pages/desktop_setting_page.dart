@@ -6,6 +6,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hbb/common.dart';
+import 'package:flutter_hbb/common/widgets/jogatec_agreement.dart';
 import 'package:flutter_hbb/common/widgets/audio_input.dart';
 import 'package:flutter_hbb/common/widgets/setting_widgets.dart';
 import 'package:flutter_hbb/consts.dart';
@@ -2663,7 +2664,7 @@ class _AboutState extends State<_About> {
                       .marginSymmetric(vertical: 4.0)),
               InkWell(
                   onTap: () {
-                    launchUrlString('https://rustdesk.com/privacy.html');
+                    showJogatecAgreement(context);
                   },
                   child: Text(
                     translate('Privacy Statement'),
@@ -2677,33 +2678,19 @@ class _AboutState extends State<_About> {
                     translate('Website'),
                     style: linkStyle,
                   ).marginSymmetric(vertical: 4.0)),
-              Container(
-                decoration: const BoxDecoration(color: Color(0xFF2c8cff)),
-                padding:
-                    const EdgeInsets.symmetric(vertical: 24, horizontal: 8),
-                child: SelectionArea(
-                    child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Copyright © ${DateTime.now().toString().substring(0, 4)} Purslane Tech Pte. Ltd.\n$license',
-                            style: const TextStyle(color: Colors.white),
-                          ),
-                          Text(
-                            translate('Slogan_tip'),
-                            style: TextStyle(
-                                fontWeight: FontWeight.w800,
-                                color: Colors.white),
-                          )
-                        ],
-                      ),
+              ExpansionTile(
+                title: const Text('Licencias y avisos',
+                    style: TextStyle(fontSize: 12)),
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.all(8),
+                    child: SelectableText(
+                      'Copyright © ${DateTime.now().year} Purslane Tech Pte. Ltd.\n$license',
+                      style: const TextStyle(fontSize: 11),
                     ),
-                  ],
-                )),
-              ).marginSymmetric(vertical: 4.0)
+                  ),
+                ],
+              )
             ],
           ).marginOnly(left: _kContentHMargin)
         ]),

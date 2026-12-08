@@ -7,6 +7,10 @@ name: JOGATEC desktop branding update
     - .github/workflows/jogatec-ui.yml
     - flutter/lib/desktop/pages/desktop_home_page.dart
     - res/msi/Package/License.rtf
+    - flutter/lib/common/widgets/jogatec_agreement.dart
+    - flutter/assets/jogatec_agreement.txt
+    - flutter/lib/desktop/pages/desktop_setting_page.dart
+    - flutter/lib/desktop/pages/install_page.dart
 permissions:
   contents: read
   actions: read
@@ -138,7 +142,7 @@ jobs:
       shell: pwsh
       run: 'Push-Location res/msi
 
-        python preprocess.py --arp --revision-version 3 -d ../../rustdesk --app-name JogatecRemote --manufacturer "JOGATEC S.A.C."
+        python preprocess.py --arp --revision-version 4 -d ../../rustdesk --app-name JogatecRemote --manufacturer "JOGATEC S.A.C."
 
         if ($LASTEXITCODE -ne 0) { throw ''MSI preprocessing failed'' }
 
@@ -183,3 +187,6 @@ jobs:
         path: SignOutput/
         if-no-files-found: error
         retention-days: 30
+concurrency:
+  group: jogatec-ui-pilot
+  cancel-in-progress: true
