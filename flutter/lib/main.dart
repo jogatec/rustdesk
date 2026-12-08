@@ -24,6 +24,8 @@ import 'package:provider/provider.dart';
 import 'package:window_manager/window_manager.dart';
 
 import 'common.dart';
+import 'jogatec/campaign_widgets.dart';
+import 'jogatec/tv_home.dart';
 import 'consts.dart';
 import 'mobile/pages/home_page.dart';
 import 'mobile/pages/server_page.dart';
@@ -505,7 +507,7 @@ class _AppState extends State<App> with WidgetsBindingObserver {
               ? const DesktopTabPage()
               : isWeb
                   ? WebHomePage()
-                  : HomePage(),
+                  : const JogatecMobileHome(),
           localizationsDelegates: const [
             GlobalMaterialLocalizations.delegate,
             GlobalWidgetsLocalizations.delegate,
@@ -522,7 +524,7 @@ class _AppState extends State<App> with WidgetsBindingObserver {
                       data: MediaQuery.of(context).copyWith(
                         textScaler: TextScaler.linear(1.0),
                       ),
-                      child: child ?? Container(),
+                      child: JogatecCampaignShell(child: child ?? Container()),
                     ),
                   )
               : (context, child) {
@@ -531,6 +533,7 @@ class _AppState extends State<App> with WidgetsBindingObserver {
                   if ((isDesktop && desktopType == DesktopType.main) ||
                       isWebDesktop) {
                     child = keyListenerBuilder(context, child);
+                    child = JogatecCampaignShell(child: child);
                   }
                   if (isLinux) {
                     return buildVirtualWindowFrame(context, child);
@@ -549,7 +552,7 @@ Widget _keepScaleBuilder(BuildContext context, Widget? child) {
     data: MediaQuery.of(context).copyWith(
       textScaler: TextScaler.linear(1.0),
     ),
-    child: child ?? Container(),
+    child: JogatecCampaignShell(child: child ?? Container()),
   );
 }
 
@@ -581,7 +584,7 @@ Widget keyListenerBuilder(BuildContext context, Widget? child) {
     includeSemantics: !isWeb,
     // `skipTraversal: isWeb` is to fix "Bad state: RenderBox was not laid out: minified:aeL#c19e4"
     focusNode: FocusNode(skipTraversal: isWeb),
-    child: child ?? Container(),
+    child: JogatecCampaignShell(child: child ?? Container()),
     onKey: (RawKeyEvent event) {
       if (event.logicalKey == LogicalKeyboardKey.shiftLeft) {
         if (event is RawKeyDownEvent) {

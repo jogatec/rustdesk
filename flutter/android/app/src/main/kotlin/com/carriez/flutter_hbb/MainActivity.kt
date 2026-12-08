@@ -81,6 +81,14 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "jogatec/platform")
+            .setMethodCallHandler { call, result ->
+                if (call.method == "isTv") {
+                    val manager = getSystemService(Context.UI_MODE_SERVICE) as android.app.UiModeManager
+                    result.success(manager.currentModeType == android.content.res.Configuration.UI_MODE_TYPE_TELEVISION)
+                } else result.notImplemented()
+            }
+
         if (MainService.isReady) {
             Intent(activity, MainService::class.java).also {
                 bindService(it, serviceConnection, Context.BIND_AUTO_CREATE)

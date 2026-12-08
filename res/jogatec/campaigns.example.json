@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "expires_at": "2026-12-14T00:00:00Z",
+  "refresh_seconds": 900,
+  "campaigns": [
+    {
+      "id": "jogatec-pilot",
+      "enabled": true,
+      "text": "TECH FOR ALL - SINCE 1999",
+      "image_url": "https://remoto.jogatecsac.com/ads/jogatec.png",
+      "link_url": "https://jogatec.com",
+      "placements": [
+        "splash",
+        "banner",
+        "connect"
+      ],
+      "platforms": [
+        "desktop",
+        "mobile",
+        "tv"
+      ],
+      "starts_at": "2026-12-08T00:00:00Z",
+      "ends_at": "2026-12-14T00:00:00Z",
+      "frequency_seconds": 3600,
+      "duration_seconds": 8
+    }
+  ]
+}

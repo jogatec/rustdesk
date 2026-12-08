@@ -1,22 +1,23 @@
-name: JOGATEC desktop branding update
+name: JOGATEC Windows release candidates
 'on':
   push:
     branches:
     - jogatec-custom
     paths:
+    - flutter/lib/**
+    - flutter/assets/**
+    - flutter/test/**
+    - flutter/pubspec.*
     - .github/workflows/jogatec-ui.yml
-    - flutter/lib/desktop/pages/desktop_home_page.dart
-    - res/msi/Package/License.rtf
-    - flutter/lib/common/widgets/jogatec_agreement.dart
-    - flutter/assets/jogatec_agreement.txt
-    - flutter/lib/desktop/pages/desktop_setting_page.dart
-    - flutter/lib/desktop/pages/install_page.dart
-    - flutter/test/jogatec_agreement_test.dart
+    - res/msi/**
+  workflow_dispatch: {}
 permissions:
   contents: read
   actions: read
 env:
   FLUTTER_VERSION: 3.24.5
+  JOGATEC_UPDATE_PUBLIC_KEY: ${{ vars.JOGATEC_UPDATE_PUBLIC_KEY }}
+  JOGATEC_BUILD_NUMBER: ${{ vars.JOGATEC_BUILD_NUMBER || '100' }}
 jobs:
   windows-x64:
     runs-on: windows-2022
@@ -67,6 +68,7 @@ jobs:
         channel: stable
         flutter-version: 3.24.5
         architecture: x64
+        cache: true
     - name: Replace engine with rustdesk custom flutter engine
       run: 'flutter doctor -v
 
@@ -93,7 +95,7 @@ jobs:
       run: flutter pub get --enforce-lockfile
     - name: Test local privacy agreement
       working-directory: flutter
-      run: flutter test test/jogatec_agreement_test.dart
+      run: flutter test test/jogatec_agreement_test.dart test/jogatec_campaigns_updates_test.dart
     - name: Build updated desktop interface
       shell: pwsh
       run: '$coreBefore = (Get-FileHash rustdesk/librustdesk.dll -Algorithm SHA256).Hash
@@ -104,7 +106,8 @@ jobs:
 
         Push-Location flutter
 
-        flutter build windows --release
+        flutter build windows --release --dart-define=JOGATEC_UPDATE_PUBLIC_KEY=$env:JOGATEC_UPDATE_PUBLIC_KEY --dart-define=JOGATEC_BUILD=${{
+        env.JOGATEC_BUILD_NUMBER }}
 
         if ($LASTEXITCODE -ne 0) { throw ''Desktop UI build failed'' }
 
@@ -133,13 +136,13 @@ jobs:
 
         mkdir -p SignOutput
 
-        cp target/release/rustdesk-portable-packer.exe SignOutput/JogatecRemote.exe'
+        cp target/release/rustdesk-portable-packer.exe SignOutput/JOGATEC-Windows.exe'
     - uses: microsoft/setup-msbuild@v2
     - name: Build JOGATEC MSI
       shell: pwsh
       run: 'Push-Location res/msi
 
-        python preprocess.py --arp --revision-version 4 -d ../../rustdesk --app-name JogatecRemote --manufacturer "JOGATEC S.A.C."
+        python preprocess.py --arp --revision-version 100 -d ../../rustdesk --app-name JogatecRemote --manufacturer "JOGATEC S.A.C."
 
         if ($LASTEXITCODE -ne 0) { throw ''MSI preprocessing failed'' }
 
@@ -153,7 +156,7 @@ jobs:
 
         $msi = Get-ChildItem Package/bin/*/Release/es-es/Package.msi | Select-Object -First 1
 
-        Copy-Item $msi.FullName ../../SignOutput/JogatecRemote-x64.msi
+        Copy-Item $msi.FullName ../../SignOutput/JOGATEC-Windows.msi
 
         Pop-Location'
     - name: Package license source and checksums
@@ -173,10 +176,10 @@ jobs:
         Get-ChildItem SignOutput -File | ForEach-Object { $h = Get-FileHash $_.FullName -Algorithm SHA256; "$($h.Hash.ToLower())  $($_.Name)"
         } | Set-Content SignOutput/SHA256SUMS.txt
 
-        Get-Item SignOutput/JogatecRemote.exe,SignOutput/JogatecRemote-x64.msi | ForEach-Object { Write-Host "$($_.Name): $($_.Length) bytes"
+        Get-Item SignOutput/JOGATEC-Windows.exe,SignOutput/JOGATEC-Windows.msi | ForEach-Object { Write-Host "$($_.Name): $($_.Length) bytes"
         }
 
-        Get-AuthenticodeSignature SignOutput/JogatecRemote.exe | Select-Object Status,StatusMessage | Format-List'
+        Get-AuthenticodeSignature SignOutput/JOGATEC-Windows.exe | Select-Object Status,StatusMessage | Format-List'
     - name: Upload JOGATEC pilot artifacts
       uses: actions/upload-artifact@v4
       with:

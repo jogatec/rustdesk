@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'jogatec/campaigns.dart';
 import 'dart:convert';
 import 'dart:math';
 
@@ -2611,6 +2612,7 @@ connect(BuildContext context, String id,
     bool? isSharedPassword,
     String loginMethod = ''}) async {
   if (id == '') return;
+  CampaignService.instance.connecting();
   if (!isDesktop || desktopType == DesktopType.main) {
     try {
       if (Get.isRegistered<IDTextEditingController>()) {
