@@ -1,0 +1,24 @@
+name: JOGATEC recover stalled Android preparation
+'on':
+  push:
+    branches:
+    - jogatec-custom
+    paths:
+    - .github/workflows/jogatec-recover-stalled.yml
+permissions:
+  contents: read
+  actions: write
+jobs:
+  cancel-stalled-own-build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+    - uses: actions/github-script@v7
+      with:
+        script: "const owner = 'jogatec';\nconst repo = 'rustdesk';\nconst run_id = 48105877130;\nconst {data: run} = await github.rest.actions.getWorkflowRun({owner,\
+          \ repo, run_id});\nif (run.head_branch !== 'jogatec-custom' || run.head_sha !== '62d6b55852ff9f10693aa2bfe70707c56da83859' || run.name\
+          \ !== 'JOGATEC Android universal and TV') {\n  throw new Error('Refusing to cancel an unrelated build');\n}\nconst {data: artifacts}\
+          \ = await github.rest.actions.listWorkflowRunArtifacts({owner, repo, run_id});\nif (!artifacts.artifacts.some(a => a.name === 'android-native-x86_64'\
+          \ && !a.expired)) {\n  throw new Error('x86_64 output must be preserved before cancellation');\n}\nif (run.status !== 'completed') {\n\
+          \  await github.rest.actions.cancelWorkflowRun({owner, repo, run_id});\n  core.info('Cancelled only the pinned stalled build; completed\
+          \ artifacts are retained.');\n} else {\n  core.info('Pinned build already completed; no cancellation needed.');\n}"
