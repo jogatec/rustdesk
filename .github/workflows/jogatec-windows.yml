@@ -43,7 +43,7 @@ jobs:
     uses: ./.github/workflows/bridge.yml
     with:
       use-cache: false
-    if: ${{ !contains(github.event.head_commit.message, '[package-only]') }}
+    if: ${{ !contains(github.event.head_commit.message, '[package-only]') && !contains(github.event.head_commit.message, '[ui-only]') }}
   build-RustDeskTempTopMostWindow:
     uses: ./.github/workflows/third-party-RustDeskTempTopMostWindow.yml
     strategy:
@@ -58,7 +58,7 @@ jobs:
       configuration: Release
       platform: ${{ matrix.job.platform }}
       target_version: Windows10
-    if: ${{ !contains(github.event.head_commit.message, '[package-only]') }}
+    if: ${{ !contains(github.event.head_commit.message, '[package-only]') && !contains(github.event.head_commit.message, '[ui-only]') }}
   windows-x64:
     name: ${{ matrix.job.target }}
     needs:
@@ -303,4 +303,4 @@ jobs:
           SignOutput/LICENSE-AGPL.txt'
         if-no-files-found: error
         retention-days: 30
-    if: ${{ !contains(github.event.head_commit.message, '[package-only]') }}
+    if: ${{ !contains(github.event.head_commit.message, '[package-only]') && !contains(github.event.head_commit.message, '[ui-only]') }}

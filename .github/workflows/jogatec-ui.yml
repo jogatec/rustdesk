@@ -1,0 +1,185 @@
+name: JOGATEC desktop branding update
+'on':
+  push:
+    branches:
+    - jogatec-custom
+    paths:
+    - .github/workflows/jogatec-ui.yml
+    - flutter/lib/desktop/pages/desktop_home_page.dart
+    - res/msi/Package/License.rtf
+permissions:
+  contents: read
+  actions: read
+env:
+  FLUTTER_VERSION: 3.24.5
+jobs:
+  windows-x64:
+    runs-on: windows-2022
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        ref: ${{ github.sha }}
+        submodules: recursive
+        persist-credentials: false
+    - name: Verify compiled source provenance
+      shell: pwsh
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: '$run = Invoke-RestMethod -Headers @{ Authorization = "Bearer $env:GH_TOKEN" } -Uri https://api.github.com/repos/jogatec/rustdesk/actions/runs/47918716061
+
+        if ($run.head_sha -ne ''6d7704f7fa8fe383ccd246cac78e830f146a79c3'' -or $run.head_branch -ne ''jogatec-custom'') { throw ''Unexpected source
+        run'' }'
+    - name: Download verified compiled payload
+      uses: actions/download-artifact@v4
+      with:
+        name: rustdesk-unsigned-windows-x86_64
+        path: rustdesk
+        github-token: ${{ github.token }}
+        run-id: 47918716061
+    - uses: dtolnay/rust-toolchain@1.75
+    - name: Verify payload x64 and version
+      shell: pwsh
+      run: '$version = (& ./rustdesk/JogatecRemote.exe --version | Out-String).Trim()
+
+        if ($LASTEXITCODE -ne 0 -or $version -ne ''1.5.4'') { throw "Unexpected payload version: $version" }
+
+        $b = [IO.File]::ReadAllBytes((Resolve-Path ./rustdesk/JogatecRemote.exe))
+
+        $pe = [BitConverter]::ToInt32($b, 60)
+
+        if ([BitConverter]::ToUInt16($b, $pe + 4) -ne 0x8664) { throw ''Payload is not x64'' }'
+    - name: Download verified portable from successful packaging
+      uses: actions/download-artifact@v4
+      with:
+        name: JOGATEC-Remote-Support-Windows-x64
+        path: pilot-previous
+        github-token: ${{ github.token }}
+        run-id: 47929220132
+    - name: Restore matching Dart bridge
+      uses: actions/download-artifact@v4
+      with:
+        name: bridge-artifact
+        path: .
+        github-token: ${{ github.token }}
+        run-id: 47918716061
+    - name: Install flutter
+      id: flutter
+      uses: subosito/flutter-action@2783a3f08e1baf891508463f8c6653c258246225
+      with:
+        channel: stable
+        flutter-version: 3.24.5
+        architecture: x64
+    - name: Replace engine with rustdesk custom flutter engine
+      run: 'flutter doctor -v
+
+        flutter precache --windows
+
+        Invoke-WebRequest -Uri https://github.com/rustdesk/engine/releases/download/main/windows-x64-release.zip -OutFile windows-x64-release.zip
+
+        # The `main` release is re-uploaded in place: a new engine needs its hash here.
+
+        if ((Get-FileHash windows-x64-release.zip -Algorithm SHA256).Hash -ne ''ec8cabf36ee4ff24c8d98de25b00e70781eb03876265aee84d0fe554a110036e'')
+        { throw ''windows-x64-release.zip: SHA-256 mismatch'' }
+
+        Expand-Archive -Path windows-x64-release.zip -DestinationPath windows-x64-release
+
+        mv -Force windows-x64-release/*  C:/hostedtoolcache/windows/flutter/stable-${{ env.FLUTTER_VERSION }}-x64/bin/cache/artifacts/engine/windows-x64-release/
+
+        '
+    - name: Patch flutter
+      shell: bash
+      run: "cp .github/patches/flutter_3.24.4_dropdown_menu_enableFilter.diff $(dirname $(dirname $(which flutter)))\ncd $(dirname $(dirname $(which\
+        \ flutter)))\nif [[ \"3.24.5\" == ${{env.FLUTTER_VERSION}} ]]; then\n  git apply flutter_3.24.4_dropdown_menu_enableFilter.diff\nfi\n"
+    - name: Get Flutter packages (lockfile enforced)
+      working-directory: flutter
+      run: flutter pub get --enforce-lockfile
+    - name: Build updated desktop interface
+      shell: pwsh
+      run: '$coreBefore = (Get-FileHash rustdesk/librustdesk.dll -Algorithm SHA256).Hash
+
+        New-Item -ItemType Directory -Path target/release -Force | Out-Null
+
+        Copy-Item rustdesk/librustdesk.dll target/release/librustdesk.dll
+
+        Push-Location flutter
+
+        flutter build windows --release
+
+        if ($LASTEXITCODE -ne 0) { throw ''Desktop UI build failed'' }
+
+        Pop-Location
+
+        Rename-Item flutter/build/windows/x64/runner/Release/rustdesk.exe JogatecRemote.exe
+
+        Copy-Item flutter/build/windows/x64/runner/Release/* rustdesk/ -Recurse -Force
+
+        if ((Get-FileHash rustdesk/librustdesk.dll -Algorithm SHA256).Hash -ne $coreBefore) { throw ''Communications core changed'' }
+
+        $version = (& ./rustdesk/JogatecRemote.exe --version | Out-String).Trim()
+
+        if ($version -ne ''1.5.4'') { throw ''Unexpected client version'' }'
+    - name: Build updated portable
+      shell: bash
+      run: 'sed -i ''/dpiAware/d'' res/manifest.xml
+
+        pushd libs/portable
+
+        pip3 install -r requirements.txt
+
+        python3 generate.py -f ../../rustdesk/ -o . -e ../../rustdesk/JogatecRemote.exe
+
+        popd
+
+        mkdir -p SignOutput
+
+        cp target/release/rustdesk-portable-packer.exe SignOutput/JogatecRemote.exe'
+    - uses: microsoft/setup-msbuild@v2
+    - name: Build JOGATEC MSI
+      shell: pwsh
+      run: 'Push-Location res/msi
+
+        python preprocess.py --arp --revision-version 3 -d ../../rustdesk --app-name JogatecRemote --manufacturer "JOGATEC S.A.C."
+
+        if ($LASTEXITCODE -ne 0) { throw ''MSI preprocessing failed'' }
+
+        nuget restore msi.sln
+
+        if ($LASTEXITCODE -ne 0) { throw ''NuGet restore failed'' }
+
+        msbuild msi.sln -p:Configuration=Release -p:Platform=x64 /p:TargetVersion=Windows10 /p:Cultures=es-es
+
+        if ($LASTEXITCODE -ne 0) { throw ''MSI build failed'' }
+
+        $msi = Get-ChildItem Package/bin/*/Release/es-es/Package.msi | Select-Object -First 1
+
+        Copy-Item $msi.FullName ../../SignOutput/JogatecRemote-x64.msi
+
+        Pop-Location'
+    - name: Package license source and checksums
+      shell: pwsh
+      run: 'Copy-Item LICENCE SignOutput/LICENSE-AGPL.txt
+
+        Copy-Item JOGATEC-PILOTO.md SignOutput/
+
+        Set-Content SignOutput/SOURCE.txt ''Core: https://github.com/jogatec/rustdesk/tree/6d7704f7fa8fe383ccd246cac78e830f146a79c3''
+
+        Add-Content SignOutput/SOURCE.txt "Interface and packaging: https://github.com/jogatec/rustdesk/tree/${{ github.sha }}"
+
+        git archive --format=zip --output=SignOutput/JOGATEC-source.zip HEAD
+
+        git -C libs/hbb_common archive --format=zip --output=../../SignOutput/hbb-common-source.zip HEAD
+
+        Get-ChildItem SignOutput -File | ForEach-Object { $h = Get-FileHash $_.FullName -Algorithm SHA256; "$($h.Hash.ToLower())  $($_.Name)"
+        } | Set-Content SignOutput/SHA256SUMS.txt
+
+        Get-Item SignOutput/JogatecRemote.exe,SignOutput/JogatecRemote-x64.msi | ForEach-Object { Write-Host "$($_.Name): $($_.Length) bytes"
+        }
+
+        Get-AuthenticodeSignature SignOutput/JogatecRemote.exe | Select-Object Status,StatusMessage | Format-List'
+    - name: Upload JOGATEC pilot artifacts
+      uses: actions/upload-artifact@v4
+      with:
+        name: JOGATEC-Remote-Support-Windows-x64
+        path: SignOutput/
+        if-no-files-found: error
+        retention-days: 30
