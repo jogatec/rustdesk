@@ -268,7 +268,7 @@ jobs:
       if: env.UPLOAD_ARTIFACT == 'true'
       run: 'pushd ./res/msi
 
-        python preprocess.py --arp -d ../../rustdesk --app-name JogatecRemote --manufacturer "JOGATEC S.A.C."
+        python preprocess.py --arp --revision-version 5 -d ../../rustdesk --app-name JogatecRemote --manufacturer "JOGATEC S.A.C."
 
         nuget restore msi.sln
 
@@ -291,7 +291,16 @@ jobs:
 
         Copy-Item LICENCE ./SignOutput/LICENSE-AGPL.txt
 
-        Get-FileHash ./SignOutput/JogatecRemote* -Algorithm SHA256 | Format-Table -AutoSize | Out-String | Set-Content ./SignOutput/SHA256SUMS.txt'
+        Copy-Item JOGATEC-PILOTO.md ./SignOutput/
+
+        Set-Content ./SignOutput/SOURCE.txt "https://github.com/jogatec/rustdesk/tree/${{ github.sha }}"
+
+        git archive --format=zip --output=SignOutput/JOGATEC-source.zip HEAD
+
+        git -C libs/hbb_common archive --format=zip --output=../../SignOutput/hbb-common-source.zip HEAD
+
+        Get-ChildItem SignOutput -File | Where-Object { $_.Name -notlike ''rustdesk-*'' } | ForEach-Object { $h=Get-FileHash $_.FullName -Algorithm
+        SHA256; "$($h.Hash.ToLower())  $($_.Name)" } | Set-Content ./SignOutput/SHA256SUMS.txt'
     - name: Upload JOGATEC pilot
       uses: actions/upload-artifact@v4
       with:
@@ -300,7 +309,15 @@ jobs:
 
           SignOutput/SHA256SUMS.txt
 
-          SignOutput/LICENSE-AGPL.txt'
+          SignOutput/LICENSE-AGPL.txt
+
+          SignOutput/SOURCE.txt
+
+          SignOutput/JOGATEC-source.zip
+
+          SignOutput/hbb-common-source.zip
+
+          SignOutput/JOGATEC-PILOTO.md'
         if-no-files-found: error
         retention-days: 30
     if: ${{ !contains(github.event.head_commit.message, '[package-only]') && !contains(github.event.head_commit.message, '[ui-only]') }}

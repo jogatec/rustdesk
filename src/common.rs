@@ -2526,7 +2526,7 @@ pub fn load_custom_client() {
         for (key, value) in [
             ("custom-rendezvous-server", "remoto.jogatecsac.com"),
             ("relay-server", "remoto.jogatecsac.com:21117"),
-            ("key", "X+S31RkrTVWISxoOdcSINVONPk4ABKR9Ht422ft8GIo"),
+            ("key", "X+S31RkrTVWISxoOdcSINVONPk4ABKR9Ht422ft8GIo="),
             ("api-server", ""),
         ] {
             defaults.insert(key.to_owned(), value.to_owned());
