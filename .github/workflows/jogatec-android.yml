@@ -144,6 +144,8 @@ jobs:
         name: android-native-${{ matrix.job.arch }}
         path: android-libs/
         retention-days: 30
+    if: ${{ !contains(github.event.head_commit.message, '[android-package-only]') && !contains(github.event.head_commit.message, '[windows-only]')
+      }}
   package:
     runs-on: ubuntu-24.04
     needs:
@@ -159,6 +161,12 @@ jobs:
       with:
         submodules: recursive
         persist-credentials: false
+    - name: Validate native source reuse
+      if: ${{ contains(github.event.head_commit.message, '[android-package-only]') }}
+      shell: bash
+      run: 'git fetch --depth 1 origin 62d6b55852ff9f10693aa2bfe70707c56da83859
+
+        git diff --exit-code FETCH_HEAD HEAD -- Cargo.toml Cargo.lock src libs ''flutter/ndk*.sh'' flutter/build_android_deps.sh .cargo'
     - uses: actions/setup-java@v4
       with:
         distribution: temurin
@@ -169,6 +177,13 @@ jobs:
       with:
         flutter-version: 3.24.5
         cache: true
+    - name: Patch Flutter dropdown API idempotently
+      shell: bash
+      run: 'cd "$(dirname "$(dirname "$(which flutter)")")"
+
+        p="$GITHUB_WORKSPACE/.github/patches/flutter_3.24.4_dropdown_menu_enableFilter.diff"
+
+        if git apply --check "$p"; then git apply "$p"; else git apply --reverse --check "$p"; fi'
     - name: Restore matching Dart bridge
       uses: actions/download-artifact@v4
       with:
@@ -182,6 +197,8 @@ jobs:
         pattern: android-native-*
         merge-multiple: true
         path: flutter/android/app/src/main/jniLibs
+        github-token: ${{ github.token }}
+        run-id: ${{ contains(github.event.head_commit.message, '[android-package-only]') && '48105877130' || github.run_id }}
     - name: Configure persistent release signing
       shell: bash
       run: 'python3 res/jogatec/configure_android_signing.py
@@ -199,7 +216,13 @@ jobs:
         --dart-define=JOGATEC_BUILD=${{ env.JOGATEC_BUILD_NUMBER }} --dart-define=JOGATEC_UPDATE_PUBLIC_KEY="$JOGATEC_UPDATE_PUBLIC_KEY"
     - name: Verify APK structure and stage artifacts
       shell: bash
-      run: python3 res/jogatec/package_android.py
+      run: 'python3 res/jogatec/package_android.py
+
+        git archive --format=zip --output=android-output/JOGATEC-source.zip HEAD
+
+        git -C libs/hbb_common archive --format=zip --output=../../android-output/hbb-common-source.zip HEAD
+
+        python3 res/jogatec/write_hashes.py android-output'
     - name: Upload Android and TV packages
       uses: actions/upload-artifact@v4
       with:
@@ -210,6 +233,98 @@ jobs:
     - name: Upload native-source distribution
       uses: actions/upload-artifact@v4
       with:
-        name: JOGATEC-Android-native-source
+        name: JOGATEC-Provisioning-Tools
         path: res/jogatec/
+        retention-days: 30
+    if: ${{ always() && !contains(github.event.head_commit.message, '[windows-only]') && (needs.native.result == 'success' || contains(github.event.head_commit.message,
+      '[android-package-only]')) }}
+  smoke:
+    runs-on: ubuntu-24.04
+    needs:
+    - package
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        persist-credentials: false
+    - uses: actions/setup-java@v4
+      with:
+        distribution: temurin
+        java-version: '17'
+    - uses: actions/download-artifact@v4
+      with:
+        name: JOGATEC-Android-TV
+        path: qa-input
+    - name: Sign isolated QA copy only
+      shell: bash
+      run: 'keytool -genkeypair -keystore "$RUNNER_TEMP/qa-only.jks" -alias qa-only -keyalg RSA -keysize 2048 -validity 1 -storepass qa-test-only
+        -keypass qa-test-only -dname "CN=Ephemeral QA only"
+
+        apk=$(find qa-input -name ''JOGATEC-Android*.apk'' | head -1)
+
+        signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+
+        "$signer" sign --ks "$RUNNER_TEMP/qa-only.jks" --ks-pass pass:qa-test-only --out "$RUNNER_TEMP/jogatec-qa.apk" "$apk"'
+    - name: Enable isolated emulator KVM
+      run: 'echo ''KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"'' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+
+        sudo udevadm control --reload-rules
+
+        sudo udevadm trigger --name-match=kvm'
+    - name: Phone and Leanback layout smoke test offline
+      uses: reactivecircus/android-emulator-runner@v2
+      with:
+        api-level: 30
+        target: google_apis
+        arch: x86_64
+        disable-animations: true
+        emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot
+        script: 'adb root
+
+          adb wait-for-device
+
+          adb shell ip route del default || true
+
+          adb install "$RUNNER_TEMP/jogatec-qa.apk"
+
+          adb shell am start -n com.jogatec.remotesupport/com.carriez.flutter_hbb.MainActivity
+
+          sleep 15
+
+          adb shell pidof com.jogatec.remotesupport
+
+          adb shell am force-stop com.jogatec.remotesupport
+
+          adb shell am start -n com.jogatec.remotesupport/com.carriez.flutter_hbb.MainActivity -a android.intent.action.MAIN -c android.intent.category.LEANBACK_LAUNCHER
+
+          sleep 12
+
+          adb shell uiautomator dump /sdcard/jogatec-tv.xml
+
+          adb pull /sdcard/jogatec-tv.xml jogatec-tv.xml
+
+          grep -q ''Recibir soporte'' jogatec-tv.xml
+
+          adb shell input keyevent KEYCODE_DPAD_DOWN
+
+          adb shell input keyevent KEYCODE_DPAD_CENTER
+
+          sleep 3
+
+          adb shell uiautomator dump /sdcard/jogatec-receive.xml
+
+          adb pull /sdcard/jogatec-receive.xml jogatec-receive.xml
+
+          grep -q ''Compartir pantalla'' jogatec-receive.xml
+
+          adb logcat -d -s AndroidRuntime:E > android-runtime-errors.txt
+
+          ! grep -q ''FATAL EXCEPTION'' android-runtime-errors.txt'
+    - name: Upload QA evidence only
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: JOGATEC-Android-QA-evidence
+        path: 'jogatec-*.xml
+
+          android-runtime-errors.txt'
         retention-days: 30

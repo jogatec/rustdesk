@@ -85,7 +85,7 @@ class MainActivity : FlutterActivity() {
             .setMethodCallHandler { call, result ->
                 if (call.method == "isTv") {
                     val manager = getSystemService(Context.UI_MODE_SERVICE) as android.app.UiModeManager
-                    result.success(manager.currentModeType == android.content.res.Configuration.UI_MODE_TYPE_TELEVISION)
+                    result.success(manager.currentModeType == android.content.res.Configuration.UI_MODE_TYPE_TELEVISION || intent.hasCategory(Intent.CATEGORY_LEANBACK_LAUNCHER))
                 } else result.notImplemented()
             }
 

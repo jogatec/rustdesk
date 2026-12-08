@@ -88,8 +88,11 @@ jobs:
         '
     - name: Patch flutter
       shell: bash
-      run: "cp .github/patches/flutter_3.24.4_dropdown_menu_enableFilter.diff $(dirname $(dirname $(which flutter)))\ncd $(dirname $(dirname $(which\
-        \ flutter)))\nif [[ \"3.24.5\" == ${{env.FLUTTER_VERSION}} ]]; then\n  git apply flutter_3.24.4_dropdown_menu_enableFilter.diff\nfi\n"
+      run: 'cd "$(dirname "$(dirname "$(which flutter)")")"
+
+        p="$GITHUB_WORKSPACE/.github/patches/flutter_3.24.4_dropdown_menu_enableFilter.diff"
+
+        if git apply --check "$p"; then git apply "$p"; else git apply --reverse --check "$p"; fi'
     - name: Get Flutter packages (lockfile enforced)
       working-directory: flutter
       run: flutter pub get --enforce-lockfile
@@ -164,6 +167,8 @@ jobs:
       run: 'Copy-Item LICENCE SignOutput/LICENSE-AGPL.txt
 
         Copy-Item JOGATEC-PILOTO.md SignOutput/
+
+        Copy-Item res/jogatec/PROVISION.md,res/jogatec/COMPATIBILITY.csv,res/jogatec/REGRESSION.md SignOutput/
 
         Set-Content SignOutput/SOURCE.txt ''Core: https://github.com/jogatec/rustdesk/tree/bf73a7d61b04698981bacca2e74afb3bbadb7b8c''
 

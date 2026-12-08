@@ -132,6 +132,6 @@ class _UpdateButtonState extends State<JogatecUpdateButton> {
       content: SelectableText(message), actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('Cerrar'))]));
   }
   @override
-  Widget build(BuildContext context) => Material(child: SizedBox(height: 32, child: Align(alignment: Alignment.centerRight,
-    child: TextButton(onPressed: busy ? null : check, child: Text(busy ? 'Verificando…' : 'Buscar actualizaciones', style: const TextStyle(fontSize: 11))))));
+  Widget build(BuildContext context) => Material(child: SizedBox(height: 44, child: Align(alignment: Alignment.centerRight,
+    child: TextButton(onPressed: busy ? null : check, child: Text(busy ? 'Verificando…' : 'Buscar actualizaciones', style: TextStyle(fontSize: CampaignService.instance.platform == 'tv' ? 18 : 12))))));
 }

@@ -1,0 +1,12 @@
+platform,version,architecture,package,status,evidence_or_limit
+Windows,10,x64,JOGATEC-Windows.exe/msi,target-not-tested,Requires real clean OS test; shared 1.5.4 native core
+Windows,11,x64,JOGATEC-Windows.exe/msi,target-not-tested,Prior pilot user confirmed support; current ads build not yet device tested
+Windows Server,2016 Desktop Experience,x64,JOGATEC-Windows.exe/msi,target-not-tested,No dedicated server binary needed; verify graphics and service on real machine
+Windows Server,2019 Desktop Experience,x64,JOGATEC-Windows.exe/msi,target-not-tested,Same x64 package; physical validation pending
+Windows Server,2022 Desktop Experience,x64,JOGATEC-Windows.exe/msi,CI-build-target,Actions uses windows-2022; version execution only not full GUI/service coverage
+Windows Server,2025 Desktop Experience,x64,JOGATEC-Windows.exe/msi,target-not-tested,Same x64 package; physical validation pending
+Windows Server,Core,x64,none,unsupported,No interactive Windows desktop
+Android,API22-36,armeabi-v7a,JOGATEC-Android.apk,pending-build-and-signing,MediaProjection/accessibility consent required
+Android,API22-36,arm64-v8a,JOGATEC-Android.apk,pending-build-and-signing,MediaProjection/accessibility consent required
+Android,API22-36,x86_64,JOGATEC-Android.apk,pending-build-and-signing,Emulator and hardware capture/control tests pending
+Android TV/Google TV/TV Box,OEM dependent,ARM32/ARM64/x86_64,JOGATEC-TV.apk,manifest-and-UI-adapted-not-device-tested,Leanback and D-pad home provided; OEM may omit capture/accessibility

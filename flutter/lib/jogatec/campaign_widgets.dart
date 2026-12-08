@@ -17,9 +17,9 @@ class CampaignCard extends StatelessWidget {
       if (campaign.image != null) FutureBuilder(
         future: CampaignService.instance.image(campaign),
         builder: (context, snapshot) => snapshot.hasData ? Image.memory(snapshot.data!, width: 100, height: 64, fit: BoxFit.contain,
-          cacheWidth: 400, errorBuilder: (_,__,___) => const SizedBox.shrink()) : const SizedBox.shrink()),
+          cacheWidth: 400, cacheHeight: 160, errorBuilder: (_,__,___) => const SizedBox.shrink()) : const SizedBox.shrink()),
       Expanded(child: Padding(padding: const EdgeInsets.all(8), child: Text(campaign.text, maxLines: 3,
-        overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 13)))),
+        overflow: TextOverflow.ellipsis, style: TextStyle(color: Colors.white, fontSize: CampaignService.instance.platform == 'tv' ? 20 : 13)))),
       if (campaign.link != null) TextButton(onPressed: () => launchUrl(campaign.link!, mode: LaunchMode.externalApplication),
         child: const Text('Ver', style: TextStyle(color: Color(0xffffd18a)))),
       if (onClose != null) IconButton(tooltip: 'Cerrar aviso', onPressed: onClose,
@@ -47,7 +47,7 @@ class _ShellState extends State<JogatecCampaignShell> with WidgetsBindingObserve
     final now = DateTime.now();
     splashDeadline = now.add(const Duration(seconds: 3));
     splashEnds = splashDeadline;
-    splash = Campaign(id: 'jogatec-brand', text: 'JOGATEC Remote Support · TECH FOR ALL - SINCE 1999',
+    splash = Campaign(id: 'jogatec-brand', text: 'JOGATEC Remote Support - TECH FOR ALL - SINCE 1999',
       placements: {'splash'}, platforms: {'desktop','mobile','tv'}, starts: now,
       ends: splashDeadline, frequency: 30, duration: 3);
     service.addListener(_changed);
@@ -61,7 +61,11 @@ class _ShellState extends State<JogatecCampaignShell> with WidgetsBindingObserve
     await service.start(tv ? 'tv' : defaultTargetPlatform == TargetPlatform.android ? 'mobile' : 'desktop');
   }
   @override
-  void didChangeAppLifecycleState(AppLifecycleState state) { resumed = state == AppLifecycleState.resumed; }
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    resumed = state == AppLifecycleState.resumed;
+    service.foreground(resumed);
+    if (resumed) _changed();
+  }
   void _changed() {
     if (!mounted || !resumed) return;
     final now = DateTime.now();
@@ -94,7 +98,7 @@ class _ShellState extends State<JogatecCampaignShell> with WidgetsBindingObserve
         if (notice != null) Positioned(bottom: 12, right: 12, left: 12, child: Center(child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 600), child: CampaignCard(campaign: notice!, onClose: () => setState(() => notice = null))))),
       ])),
-      if (banner != null) SafeArea(top: false, child: SizedBox(height: 80, child: CampaignCard(campaign: banner!))),
+      if (banner != null) SafeArea(top: false, child: SizedBox(height: service.platform == 'tv' ? 112 : 80, child: CampaignCard(campaign: banner!))),
       const JogatecUpdateButton(),
     ]),
   );

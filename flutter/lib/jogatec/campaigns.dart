@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
+import 'package:crypto/crypto.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 
@@ -87,8 +88,16 @@ class CampaignService extends ChangeNotifier {
   final Map<String, DateTime> _shown = {};
   Timer? _refresh;
   bool _started = false, _fetching = false;
+  bool _foreground = true;
+  Future<void> _historyWrite = Future<void>.value();
   String platform = 'desktop';
+  void foreground(bool value) {
+    _foreground = value;
+    if (!value) { _refresh?.cancel(); }
+    else if (_started && !_fetching) { unawaited(refresh()); }
+  }
   Campaign? notice;
+  final Map<Uri, Future<Uint8List?>> _images = {};
   Future<void> start(String target) async {
     if (_started) return;
     _started = true; platform = target;
@@ -117,17 +126,24 @@ class CampaignService extends ChangeNotifier {
       final candidate = CampaignDocument.parse(text);
       if (!candidate.expires.isAfter(DateTime.now().toUtc())) throw const FormatException('Expired campaigns');
       document = candidate;
+      final imageUrls = candidate.campaigns.map((c) => c.image).whereType<Uri>().toSet();
+      _images.removeWhere((url, _) => !imageUrls.contains(url));
       if (_dir != null) {
         final temp = File('${_dir!.path}/campaigns.tmp');
         await temp.writeAsString(text, flush: true);
         await temp.rename('${_dir!.path}/campaigns.json');
+        final allowed = candidate.campaigns.where((c) => c.image != null).map((c) =>
+          '${c.id}-${sha256.convert(utf8.encode(c.image.toString()))}.image').toSet();
+        await for (final file in _dir!.list()) {
+          if (file is File && file.path.endsWith('.image') && !allowed.contains(file.uri.pathSegments.last)) await file.delete();
+        }
       }
       notifyListeners();
     } catch (_) { /* Keep only the last valid, unexpired document. */ }
     finally {
       _fetching = false;
       _refresh?.cancel();
-      _refresh = Timer(Duration(seconds: document?.refreshSeconds ?? 900), () => unawaited(refresh()));
+      if (_foreground) _refresh = Timer(Duration(seconds: document?.refreshSeconds ?? 900), () => unawaited(refresh()));
     }
   }
   Campaign? take(String placement, {DateTime? at}) {
@@ -140,7 +156,7 @@ class CampaignService extends ChangeNotifier {
       final last = _shown[key];
       if (last != null && now.difference(last).inSeconds < campaign.frequency) continue;
       _shown[key] = now;
-      if (_dir != null) unawaited(_saveHistory());
+      if (_dir != null) _historyWrite = _historyWrite.then((_) => _saveHistory());
       return campaign;
     }
     return null;
@@ -156,9 +172,13 @@ class CampaignService extends ChangeNotifier {
     notice = take('connect');
     if (notice != null) notifyListeners();
   }
-  Future<Uint8List?> image(Campaign campaign) async {
+  Future<Uint8List?> image(Campaign campaign) {
+    if (campaign.image == null) return Future.value(null);
+    return _images.putIfAbsent(campaign.image!, () => _loadImage(campaign));
+  }
+  Future<Uint8List?> _loadImage(Campaign campaign) async {
     if (campaign.image == null) return null;
-    final file = _dir == null ? null : File('${_dir!.path}/${campaign.id}-${campaign.image.toString().hashCode}.image');
+    final file = _dir == null ? null : File('${_dir!.path}/${campaign.id}-${sha256.convert(utf8.encode(campaign.image.toString()))}.image');
     try {
       if (file != null && await file.exists() && await file.length() <= 2097152) return file.readAsBytes();
       final bytes = await boundedGet(campaign.image!, 2097152);
