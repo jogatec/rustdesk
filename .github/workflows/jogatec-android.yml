@@ -343,6 +343,15 @@ jobs:
 
           adb shell input keyevent KEYCODE_DPAD_DOWN
 
+          adb shell uiautomator dump /sdcard/jogatec-focus.xml
+
+          adb pull /sdcard/jogatec-focus.xml jogatec-focus.xml
+
+          if ! grep -q ''content-desc="Recibir soporte"[^>]*focused="true"'' jogatec-focus.xml; then adb shell input keyevent KEYCODE_DPAD_DOWN;
+          sleep 1; adb shell uiautomator dump /sdcard/jogatec-focus.xml; adb pull /sdcard/jogatec-focus.xml jogatec-focus.xml; fi
+
+          grep -q ''content-desc="Recibir soporte"[^>]*focused="true"'' jogatec-focus.xml
+
           adb shell input keyevent KEYCODE_DPAD_CENTER
 
           sleep 3
@@ -350,6 +359,8 @@ jobs:
           adb shell uiautomator dump /sdcard/jogatec-receive.xml
 
           adb pull /sdcard/jogatec-receive.xml jogatec-receive.xml
+
+          adb logcat -d > android-full-log.txt
 
           grep -q ''Compartir pantalla'' jogatec-receive.xml
 
@@ -363,7 +374,9 @@ jobs:
         name: JOGATEC-Android-QA-evidence
         path: 'jogatec-*.xml
 
-          android-runtime-errors.txt'
+          android-runtime-errors.txt
+
+          android-full-log.txt'
         retention-days: 30
     timeout-minutes: 25
     if: ${{ always() && needs.package.result == 'success' }}
