@@ -1,0 +1,109 @@
+name: JOGATEC Android isolated QA
+'on':
+  push:
+    branches:
+    - jogatec-custom
+    paths:
+    - .github/workflows/jogatec-android-qa.yml
+  workflow_dispatch: {}
+permissions:
+  contents: read
+  actions: read
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        persist-credentials: false
+    - uses: actions/setup-java@v4
+      with:
+        distribution: temurin
+        java-version: '17'
+    - uses: actions/download-artifact@v4
+      with:
+        name: JOGATEC-Android-TV
+        path: qa-input
+        github-token: ${{ github.token }}
+        run-id: 48120900980
+    - name: Sign isolated QA copy only
+      shell: bash
+      run: 'keytool -genkeypair -keystore "$RUNNER_TEMP/qa-only.jks" -alias qa-only -keyalg RSA -keysize 2048 -validity 1 -storepass qa-test-only
+        -keypass qa-test-only -dname "CN=Ephemeral QA only"
+
+        apk=$(find qa-input -name ''JOGATEC-Android*.apk'' | head -1)
+
+        signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+
+        "$signer" sign --ks "$RUNNER_TEMP/qa-only.jks" --ks-pass pass:qa-test-only --out "$RUNNER_TEMP/jogatec-qa.apk" "$apk"'
+    - name: Enable isolated emulator KVM
+      run: 'echo ''KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"'' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+
+        sudo udevadm control --reload-rules
+
+        sudo udevadm trigger --name-match=kvm'
+    - name: Phone and Leanback layout smoke test offline
+      uses: reactivecircus/android-emulator-runner@v2
+      with:
+        api-level: 30
+        target: google_apis
+        arch: x86_64
+        disable-animations: true
+        emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot
+        script: 'adb root
+
+          adb wait-for-device
+
+          adb shell iptables -P OUTPUT DROP
+
+          adb shell iptables -I OUTPUT 1 -o lo -j ACCEPT
+
+          adb shell ip6tables -P OUTPUT DROP
+
+          adb shell ip6tables -I OUTPUT 1 -o lo -j ACCEPT
+
+          adb install "$RUNNER_TEMP/jogatec-qa.apk"
+
+          adb shell am start -n com.jogatec.remotesupport/com.carriez.flutter_hbb.MainActivity
+
+          sleep 15
+
+          adb shell pidof com.jogatec.remotesupport
+
+          adb shell am force-stop com.jogatec.remotesupport
+
+          adb shell am start -n com.jogatec.remotesupport/com.carriez.flutter_hbb.MainActivity -a android.intent.action.MAIN -c android.intent.category.LEANBACK_LAUNCHER
+
+          sleep 12
+
+          adb shell uiautomator dump /sdcard/jogatec-tv.xml
+
+          adb pull /sdcard/jogatec-tv.xml jogatec-tv.xml
+
+          grep -q ''Recibir soporte'' jogatec-tv.xml
+
+          adb shell input keyevent KEYCODE_DPAD_DOWN
+
+          adb shell input keyevent KEYCODE_DPAD_CENTER
+
+          sleep 3
+
+          adb shell uiautomator dump /sdcard/jogatec-receive.xml
+
+          adb pull /sdcard/jogatec-receive.xml jogatec-receive.xml
+
+          grep -q ''Compartir pantalla'' jogatec-receive.xml
+
+          adb logcat -d -s AndroidRuntime:E > android-runtime-errors.txt
+
+          ! grep -q ''FATAL EXCEPTION'' android-runtime-errors.txt'
+    - name: Upload QA evidence only
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: JOGATEC-Android-QA-evidence
+        path: 'jogatec-*.xml
+
+          android-runtime-errors.txt'
+        retention-days: 30
+    timeout-minutes: 25

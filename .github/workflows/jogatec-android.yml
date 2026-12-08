@@ -366,3 +366,4 @@ jobs:
           android-runtime-errors.txt'
         retention-days: 30
     timeout-minutes: 25
+    if: ${{ always() && needs.package.result == 'success' }}
