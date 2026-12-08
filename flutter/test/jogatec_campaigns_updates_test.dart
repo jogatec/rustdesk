@@ -37,6 +37,7 @@ void main() {
       home:Builder(builder:(context)=>Scaffold(body:TextButton(
         child:const Text('Remote test'),onPressed:()=>Navigator.push(context,MaterialPageRoute<void>(
           builder:(_)=>const Scaffold(body:Text('Session test')))))))));
+    await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
     expect(find.text('Sponsor test'),findsOneWidget);
     await tester.tap(find.text('Remote test'));

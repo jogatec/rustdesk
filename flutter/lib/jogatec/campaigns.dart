@@ -134,8 +134,7 @@ class CampaignService extends ChangeNotifier {
       final candidate = CampaignDocument.parse(text);
       if (!candidate.expires.isAfter(DateTime.now().toUtc())) throw const FormatException('Expired campaigns');
       document = candidate;
-      final imageUrls = candidate.campaigns.map((c) => c.image).whereType<Uri>().toSet();
-      _images.removeWhere((url, _) => !imageUrls.contains(url));
+      _images.clear();
       if (_dir != null) {
         final temp = File('${_dir!.path}/campaigns.tmp');
         await temp.writeAsString(text, flush: true);
@@ -173,6 +172,14 @@ class CampaignService extends ChangeNotifier {
     try {
       final limit = DateTime.now().toUtc().subtract(const Duration(days: 7));
       _shown.removeWhere((_,v) => v.isBefore(limit));
+      final current = <String>{};
+      for (final c in document?.campaigns ?? <Campaign>[]) {
+        for (final placement in ['splash','banner','connect']) { current.add('${c.id}:$placement'); }
+      }
+      final old = _shown.entries.where((e) => !current.contains(e.key)).toList()
+        ..sort((a,b) => a.value.compareTo(b.value));
+      for (final entry in old) { if (_shown.length <= 128) break; _shown.remove(entry.key); }
+
       await File('${_dir!.path}/frequency.json').writeAsString(jsonEncode(_shown.map((k,v) => MapEntry(k,v.toIso8601String()))));
     } catch (_) { }
   }
