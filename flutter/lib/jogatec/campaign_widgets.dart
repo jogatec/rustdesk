@@ -52,19 +52,22 @@ class JogatecCampaignShell extends StatefulWidget {
 class _ShellState extends State<JogatecCampaignShell> with WidgetsBindingObserver {
   final service = CampaignService.instance;
   Campaign? splash, banner, notice;
-  Timer? _clock;
-  DateTime? splashEnds, bannerEnds, noticeEnds;
-  late DateTime splashDeadline;
+  Timer? _clock, _splashTimer;
+  DateTime? bannerEnds, noticeEnds;
+  bool splashWindowOpen = true;
   bool splashTaken = false, resumed = true, lastHome = true;
   @override
   void initState() {
     super.initState(); WidgetsBinding.instance.addObserver(this);
     final now = DateTime.now();
-    splashDeadline = now.add(const Duration(seconds: 3));
-    splashEnds = splashDeadline;
+    final splashDeadline = now.add(const Duration(seconds: 3));
     splash = Campaign(id: 'jogatec-brand', text: 'JOGATEC Remote Support - TECH FOR ALL - SINCE 1999',
       placements: {'splash'}, platforms: {'desktop','mobile','tv'}, starts: now,
       ends: splashDeadline, frequency: 30, duration: 3);
+    _splashTimer = Timer(const Duration(seconds: 3), () {
+      splashWindowOpen = false;
+      if (mounted) setState(() => splash = null);
+    });
     service.addListener(_changed);
     unawaited(_start());
     _clock = Timer.periodic(const Duration(seconds: 1), (_) => _changed());
@@ -88,12 +91,11 @@ class _ShellState extends State<JogatecCampaignShell> with WidgetsBindingObserve
     final homeChanged = lastHome != service.homeVisible;
     lastHome = service.homeVisible;
     final now = DateTime.now();
-    if (service.homeVisible && !splashTaken && now.isBefore(splashDeadline)) {
+    if (service.homeVisible && !splashTaken && splashWindowOpen) {
       final dynamicSplash = service.take('splash');
-      if (dynamicSplash != null) { splash = dynamicSplash; splashTaken = true; splashEnds = splashDeadline; }
+      if (dynamicSplash != null) { splash = dynamicSplash; splashTaken = true; }
     }
-    if (splashEnds != null && !now.isBefore(splashEnds!)) splash = null;
-    if (!service.homeVisible) { banner = null; bannerEnds = null; splash = null; }
+    if (!service.homeVisible) { banner = null; bannerEnds = null; splash = null; splashWindowOpen = false; }
     else if (bannerEnds == null || !now.isBefore(bannerEnds!)) {
       banner = service.take('banner'); bannerEnds = now.add(Duration(seconds: banner?.duration ?? 5));
     }
@@ -105,7 +107,7 @@ class _ShellState extends State<JogatecCampaignShell> with WidgetsBindingObserve
     if (homeChanged || oldSplash != splash || oldBanner != banner || oldNotice != notice) setState(() {});
   }
   @override
-  void dispose() { service.foreground(false); service.removeListener(_changed); WidgetsBinding.instance.removeObserver(this); _clock?.cancel(); super.dispose(); }
+  void dispose() { service.foreground(false); service.removeListener(_changed); WidgetsBinding.instance.removeObserver(this); _clock?.cancel(); _splashTimer?.cancel(); super.dispose(); }
   @override
   Widget build(BuildContext context) => FocusTraversalGroup(
     policy: ReadingOrderTraversalPolicy(),
@@ -114,7 +116,7 @@ class _ShellState extends State<JogatecCampaignShell> with WidgetsBindingObserve
         Positioned.fill(child: widget.child),
         if (splash != null) Positioned(top: 20, left: 20, right: 20, child: Center(child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 640),
-          child: CampaignCard(campaign: splash!, onClose: () => setState(() => splash = null))))),
+          child: CampaignCard(campaign: splash!, onClose: () => setState(() { splash = null; splashWindowOpen = false; }))))),
         if (notice != null) Positioned(bottom: 12, right: 12, left: 12, child: Center(child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 600), child: CampaignCard(campaign: notice!, onClose: () => setState(() => notice = null))))),
       ])),

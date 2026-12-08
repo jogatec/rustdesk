@@ -40,6 +40,8 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
     expect(find.text('Sponsor test'),findsOneWidget);
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Remote test'));
     await tester.pumpAndSettle();
     expect(find.text('Session test'),findsOneWidget);
