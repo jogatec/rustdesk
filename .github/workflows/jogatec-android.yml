@@ -212,7 +212,8 @@ jobs:
         merge-multiple: true
         path: flutter/android/app/src/main/jniLibs
         github-token: ${{ github.token }}
-        run-id: ${{ contains(github.event.head_commit.message, '[android-package-only]') && vars.JOGATEC_ANDROID_ARM_RUN_ID || github.run_id }}
+        run-id: ${{ contains(github.event.head_commit.message, '[android-package-only]') && (vars.JOGATEC_ANDROID_ARM_RUN_ID || '48112690931')
+          || github.run_id }}
     - name: Reuse verified x86_64 native library
       uses: actions/download-artifact@v4
       with:
@@ -231,6 +232,14 @@ jobs:
     - name: Test campaigns and signed updates
       working-directory: flutter
       run: flutter test test/jogatec_campaigns_updates_test.dart test/jogatec_agreement_test.dart
+    - name: Bound Gradle memory and workers for universal release
+      shell: bash
+      run: 'sed -i ''/^org.gradle.jvmargs=/d'' flutter/android/gradle.properties
+
+        printf ''%s\n'' ''org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g -XX:+HeapDumpOnOutOfMemoryError'' ''org.gradle.workers.max=2'' ''org.gradle.parallel=false''
+        ''org.gradle.vfs.watch=false'' >> flutter/android/gradle.properties
+
+        '
     - name: Build universal phone tablet and TV APK once
       working-directory: flutter
       run: flutter build apk --release --target-platform android-arm,android-arm64,android-x64 --build-number=${{ env.JOGATEC_BUILD_NUMBER }}
